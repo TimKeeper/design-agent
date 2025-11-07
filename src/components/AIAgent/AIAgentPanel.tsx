@@ -3,7 +3,6 @@ import { useChatStore } from '../../store/chatStore';
 import { useCanvasStore } from '../../store/canvasStore';
 import { UnifiedMessage } from '../../types/chat';
 import { mergeMessages, RenderableMessage } from '../../services/messageConverter';
-import { chatHistoryMock } from '../../mocks/chatMessageMock';
 import ChatHistoryPopup from './ChatHistoryPopup';
 import TextContent from './TextContent';
 import PlanContent from './PlanContent';
@@ -37,7 +36,6 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
     createChat,
     connectWebSocket,
     disconnectWebSocket,
-    initializeHistoryService,
     loadChatHistory,
     initializeChats,
   } = useChatStore();
@@ -80,7 +78,6 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
 
   useEffect(() => {
     if (isOpen) {
-      initializeHistoryService();
       initializeChats(currentProjectId);
       connectWebSocket();
     } else {
@@ -92,7 +89,7 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
         disconnectWebSocket();
       }
     };
-  }, [isOpen, currentProjectId, initializeHistoryService, initializeChats, connectWebSocket, disconnectWebSocket]);
+  }, [isOpen, currentProjectId, initializeChats, connectWebSocket, disconnectWebSocket]);
 
   useEffect(() => {
     if (currentChatId) {
@@ -102,7 +99,7 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
 
   // TODO: 从 store 获取 UnifiedMessage[] 格式的消息
   // 目前使用 mock 数据演示
-  const unifiedMessages: UnifiedMessage[] = chatHistoryMock;
+  const unifiedMessages: UnifiedMessage[] = currentMessages || [];
   const renderableMessages = mergeMessages(unifiedMessages);
 
   useEffect(() => {

@@ -5,7 +5,7 @@ import {
 } from '../types/chat';
 import * as mockApi from './mockApi';
 import { httpClient } from './httpClient';
-import { chatHistoryMock } from '../mocks/chatMessageMock';
+import { chatHistoryMock1, chatHistoryMock2 } from '../mocks/chatMessageMock';
 import { chatListMock } from '../mocks/chatListMock';
 
 interface ImportMetaEnv {
@@ -100,11 +100,16 @@ export const deleteCanvasData = async (projectId?: string): Promise<void> => {
 
 function getMockChatMessages(chatId: string): UnifiedMessage[] {
   // 直接返回 UnifiedMessage 格式的 mock 数据
-  if (chatId === '47a08a6f-629e-4bf2-969b-86ef83615d10' ||
-      chatId === '2e8b55df-d6fa-4bda-a970-51b8abfbd00b' ||
-      chatId === 'a82098a6-c00e-4baa-885c-201a4dcd7264') {
-    // 为每个 chatId 创建独立的副本，并更新 chatId
-    return chatHistoryMock.map(msg => ({
+  if (chatId === 'chat-001') {
+    return chatHistoryMock1.map(msg => ({
+      ...msg,
+      metadata: {
+        ...msg.metadata,
+        chatId,
+      },
+    }));
+  } else if (chatId === 'chat-002') {
+    return chatHistoryMock2.map(msg => ({
       ...msg,
       metadata: {
         ...msg.metadata,

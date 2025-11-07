@@ -1,9 +1,9 @@
 import { UnifiedMessage } from '../types/chat';
 
 // 模拟历史记录数据，格式与 WebSocket 消息格式一致
-export const chatHistoryMock: UnifiedMessage[] = [
+export const chatHistoryMock1: UnifiedMessage[] = [
   {
-    id: "msg-001",
+    id: "chat-001",
     timestamp: Date.now() - 3600000, // 1小时前
     metadata: {
       chatId: "chat-001",
@@ -302,6 +302,50 @@ export const chatHistoryMock: UnifiedMessage[] = [
         contentId: "content-002",
         type: "text",
         text: "我已经完成了产品分析和竞品分析，并为您生成了详细的产品分析报告。接下来我将继续制作创意简报和分镜脚本。",
+      },
+    },
+  },
+];
+
+export const chatHistoryMock2: UnifiedMessage[] = [
+  {
+    id: "chat-002",
+    timestamp: Date.now() - 5400000, // 1.5小时前
+    metadata: {
+      chatId: "chat-002",
+      projectId: "project-001",
+      branchId: null,
+      actionId: null,
+      stepId: null,
+      version: 1,
+    },
+    source: "client",
+    event: "user.message.send",
+    payload: {
+      content: {
+        text: "帮我写一份产品介绍文案，产品是一款智能手表。",
+      },
+    },
+  },
+  {
+    id: "msg-102",
+    timestamp: Date.now() - 5390000,
+    metadata: {
+      chatId: "chat-002",
+      projectId: "project-001",
+      branchId: "job-456",
+      actionId: "action-002",
+      stepId: null,
+      version: 1,
+    },
+    source: "server",
+    event: "display.content.append",
+    payload: {
+      streamState: "completed",
+      content: {
+        contentId: "content-101",
+        type: "text",
+        text: "好的，我来帮您撰写智能手表的产品介绍文案。让我先了解一下产品的主要功能和特点。",
       },
     },
   },

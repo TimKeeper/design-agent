@@ -1,11 +1,60 @@
-class ChatMessageService {
+import { UnifiedMessage, UserMessageSendPayload } from '../types/chat';
 
-  private generateUUID(): string {
+class ChatMessageService {
+  generateUUID(): string {
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
       const r = (Math.random() * 16) | 0;
       const v = c === 'x' ? r : (r & 0x3) | 0x8;
       return v.toString(16);
     });
+  }
+
+  /**
+   * 创建用户消息
+   */
+  createUserMessage(
+    text: string,
+    chatId: string,
+    projectId: string
+  ): UnifiedMessage {
+    const payload: UserMessageSendPayload = {
+      content: {
+        text,
+      },
+    };
+
+    return {
+      id: this.generateUUID(),
+      timestamp: Date.now(),
+      metadata: {
+        chatId,
+        projectId,
+        branchId: null,
+        actionId: null,
+        stepId: null,
+        version: 1,
+      },
+      source: 'client',
+      event: 'user.message.send',
+      payload,
+    };
+  }
+
+  /**
+   * 从消息中提取聊天标题（使用第一条用户消息的文本，截取前50个字符）
+   */
+  extractChatTitle(messages: UnifiedMessage[]): string {
+    const firstUserMessage = messages.find(
+      (msg) => msg.source === 'client' && msg.event === 'user.message.send'
+    );
+
+    if (firstUserMessage) {
+      const payload = firstUserMessage.payload as UserMessageSendPayload;
+      const text = payload.content?.text || '';
+      return text.length > 50 ? text.substring(0, 50) + '...' : text;
+    }
+
+    return '新对话';
   }
 }
 

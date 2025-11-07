@@ -1,0 +1,157 @@
+.markdown-component {
+  width: 100%;
+  height: 100%;
+}
+
+.markdown-editor {
+  width: 100%;
+  min-height: 200px;
+  resize: vertical;
+  overflow-y: auto;
+}
+
+.markdown-preview {
+  width: 100%;
+  min-height: 200px;
+  padding: 12px;
+  overflow-y: auto;
+  max-height: 100%;
+  /* 预览模式：只显示渲染内容，无额外装饰 */
+  background: transparent;
+  border: none;
+  /* 隐藏任何直接文本节点（ReactMarkdown 应该只渲染子元素） */
+  font-size: 0;
+  line-height: 0;
+  color: transparent;
+}
+
+/* 恢复 ReactMarkdown 渲染的子元素的样式 */
+.markdown-preview > * {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #1f2937;
+}
+
+/* Markdown 样式 */
+.markdown-preview h1.markdown-h1 {
+  font-size: 2em;
+  font-weight: bold;
+  margin: 0.67em 0;
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 0.3em;
+}
+
+.markdown-preview h2.markdown-h2 {
+  font-size: 1.5em;
+  font-weight: bold;
+  margin: 0.75em 0;
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 0.3em;
+}
+
+.markdown-preview h3.markdown-h3 {
+  font-size: 1.25em;
+  font-weight: bold;
+  margin: 0.83em 0;
+}
+
+.markdown-preview p.markdown-p {
+  margin: 1em 0;
+  line-height: 1.6;
+}
+
+.markdown-preview ul.markdown-ul,
+.markdown-preview ol.markdown-ol {
+  margin: 1em 0;
+  padding-left: 2em;
+}
+
+.markdown-preview li.markdown-li {
+  margin: 0.25em 0;
+  line-height: 1.6;
+}
+
+.markdown-preview code.markdown-code-inline {
+  background-color: #f3f4f6;
+  padding: 0.2em 0.4em;
+  border-radius: 3px;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', monospace;
+  font-size: 0.9em;
+  color: #e83e8c;
+}
+
+.markdown-preview pre.markdown-pre {
+  background-color: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+  padding: 1em;
+  overflow-x: auto;
+  margin: 1em 0;
+}
+
+.markdown-preview pre.markdown-pre code.markdown-code-block {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  color: #1f2937;
+  font-size: 0.9em;
+}
+
+.markdown-preview blockquote.markdown-blockquote {
+  border-left: 4px solid #3b82f6;
+  padding-left: 1em;
+  margin: 1em 0;
+  color: #6b7280;
+  font-style: italic;
+}
+
+.markdown-preview table.markdown-table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1em 0;
+}
+
+.markdown-preview thead.markdown-thead {
+  background-color: #f3f4f6;
+}
+
+.markdown-preview th.markdown-th,
+.markdown-preview td.markdown-td {
+  border: 1px solid #e5e7eb;
+  padding: 0.5em 1em;
+  text-align: left;
+}
+
+.markdown-preview th.markdown-th {
+  font-weight: 600;
+}
+
+.markdown-preview a.markdown-a {
+  color: #3b82f6;
+  text-decoration: none;
+}
+
+.markdown-preview a.markdown-a:hover {
+  text-decoration: underline;
+}
+
+.markdown-preview img.markdown-img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+  margin: 1em 0;
+}
+
+.markdown-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  padding: 12px;
+  color: #9ca3af;
+  font-style: italic;
+  border: 1px dashed #e5e7eb;
+  border-radius: 4px;
+  user-select: none;
+}
+

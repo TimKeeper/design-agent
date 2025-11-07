@@ -1,0 +1,523 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { useChatStore } from '../../store/chatStore';
+import { useCanvasStore } from '../../store/canvasStore';
+import { UnifiedMessage } from '../../types/chat';
+import { mergeMessages, RenderableMessage } from '../../services/messageConverter';
+import { chatHistoryMock } from '../../mocks/chatMessageMock';
+import ChatHistoryPopup from './ChatHistoryPopup';
+import TextContent from './TextContent';
+import PlanContent from './PlanContent';
+import ArtifactContent from './ArtifactContent';
+import './AIAgentPanel.css';
+
+interface AIAgentPanelProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+interface SuggestedTask {
+  id: string;
+  title: string;
+  description: string;
+  images: string[];
+}
+
+const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
+  const [prompt, setPrompt] = useState('');
+  const [isHistoryPopupOpen, setIsHistoryPopupOpen] = useState(false);
+  const historyButtonRef = useRef<HTMLButtonElement>(null);
+  const chatEndRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLDivElement>(null);
+
+  const {
+    currentMessages,
+    currentChatId,
+    sendMessage,
+    createChat,
+    connectWebSocket,
+    disconnectWebSocket,
+    initializeHistoryService,
+    loadChatHistory,
+    initializeChats,
+  } = useChatStore();
+  const { currentProjectId } = useCanvasStore();
+  console.log('AIAgentPanel currentChatId:', currentChatId);
+  console.log('AIAgentPanel currentMessages:', currentMessages);
+
+  const suggestedTasks: SuggestedTask[] = [
+    {
+      id: '1',
+      title: 'Wine List',
+      description: 'Mimic this effect to generate a poster of a cocktail, the Aperol Orange Light Cocktail, Cocktail ratios and descriptions are labeled in creative text, with artistic floral lettering.',
+      images: [
+        'https://assets-persist.lovart.ai/agent_images/36b311de-01ed-45c0-ad49-feb40191b922.png',
+        'https://assets-persist.lovart.ai/agent_images/c07682f0-3b0a-4779-b78f-92f9e31ff5d5.png',
+        'https://assets-persist.lovart.ai/agent_images/40857c4a-fd4a-4a72-9994-458ab22b6935.png',
+      ],
+    },
+    {
+      id: '2',
+      title: 'Coffee Shop Branding',
+      description: 'you are a brand design expert, generate a set of branding materials for my Coffee shop called "Réel" (brandmark\\ wordmark\\ the new product packaging & Social Media Integration)',
+      images: [
+        'https://assets-persist.lovart.ai/agent_images/0dc7c1fa-db77-4bfe-a45c-dfbfd9f95f7c.png',
+        'https://assets-persist.lovart.ai/agent_images/5e947e8d-117e-4736-b6d0-5d16f0b1c3ce.png',
+        'https://assets-persist.lovart.ai/agent_images/401eaa50-e249-4f2b-9ddc-c438891b681e.png',
+      ],
+    },
+    {
+      id: '3',
+      title: 'Story Board',
+      description: 'I NEED A STORY BOARD FOR THIS SCRIPT 🎞️ Narrative (Full VO / captions): [0–5s] She found his voice in a shoebox. (Static shot: an old Converse shoebox opens. Inside: tangled cassette ribbons, a photo strip, a tape marked "For Jaya. Play alone.") [5–10s] Some memories don\'t fade — they hiss and crackle. (Close-up: Jaya slips a tape into a brick-red boombox. Her fingers hesitate. Then, click.) [10–15s] Her name is Jaya. She\'s twenty now. (Snorricam: she walks through an old colony neighborhood',
+      images: [
+        'https://assets-persist.lovart.ai/sd-images/b78e17e19e1af01860a108c5627530728f6b9dbdc9124ab04ad2107bcab18d6b.png',
+        'https://assets-persist.lovart.ai/sd-images/de28e4fed419f0e733f8335c4957552da1602913e46f909dcd35406396e1f0e2.png',
+        'https://assets-persist.lovart.ai/sd-images/0c731b603d299443073596774837797bf311cc16cb223495597d19a78f6a0163.png',
+      ],
+    },
+  ];
+
+  useEffect(() => {
+    if (isOpen) {
+      initializeHistoryService();
+      initializeChats(currentProjectId);
+      connectWebSocket();
+    } else {
+      disconnectWebSocket();
+    }
+
+    return () => {
+      if (!isOpen) {
+        disconnectWebSocket();
+      }
+    };
+  }, [isOpen, currentProjectId, initializeHistoryService, initializeChats, connectWebSocket, disconnectWebSocket]);
+
+  useEffect(() => {
+    if (currentChatId) {
+      loadChatHistory(currentChatId);
+    }
+  }, [currentChatId, loadChatHistory]);
+
+  // TODO: 从 store 获取 UnifiedMessage[] 格式的消息
+  // 目前使用 mock 数据演示
+  const unifiedMessages: UnifiedMessage[] = chatHistoryMock;
+  const renderableMessages = mergeMessages(unifiedMessages);
+
+  useEffect(() => {
+    if (chatEndRef.current) {
+      chatEndRef.current.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [renderableMessages]);
+
+  const handleInputChange = () => {
+    if (inputRef.current) {
+      setPrompt(inputRef.current.textContent || '');
+    }
+  };
+
+  const handleInputKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleGenerate();
+    }
+  };
+
+  const handleGenerate = async () => {
+    if (!prompt.trim()) return;
+
+    const userMessage = prompt.trim();
+    setPrompt('');
+    if (inputRef.current) {
+      inputRef.current.textContent = '';
+    }
+
+    try {
+      if (!currentChatId) {
+        createChat(currentProjectId);
+      }
+      await sendMessage(userMessage);
+    } catch (error) {
+      console.error('Failed to send message:', error);
+    }
+  };
+
+  const handleUseTask = (task: SuggestedTask) => {
+    setPrompt(task.description);
+    if (inputRef.current) {
+      inputRef.current.textContent = task.description;
+    }
+  };
+
+  return (
+    <>
+      {/* 遮罩层 */}
+      {isOpen && (
+        <div 
+          className={`ai-panel-overlay ${isOpen ? 'visible' : ''}`}
+          onClick={onClose}
+        />
+      )}
+      
+      {/* 面板容器 */}
+      <div 
+        id="agent-panel-container"
+        className={`agent-panel-container ${isOpen ? 'open' : ''}`}
+        ref={panelRef}
+      >
+        <aside className="agent-panel-aside">
+          <div className="agent-chat-container">
+            <div className="drop-zone-container">
+              <div className="agent-chat-content-wrapper">
+                {/* 头部菜单 */}
+                <div id="agent-chat-title" className="agent-chat-title">
+                  <div className="agent-chat-title-content">
+                    {currentChatId && currentMessages.length > 0 && (
+                      <div className="agent-chat-title-text">
+                        <p>{currentMessages[0]?.content?.text || '新对话'}</p>
+                      </div>
+                    )}
+                  </div>
+                  <div id="agent-chat-header-menus" className="agent-chat-header-menus">
+                    <button className="agent-header-btn" title="新聊天" disabled>
+                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24">
+                        <path fill="#000" d="M11.652 1c6.076 0 11 4.925 11 11s-4.925 11-11 11a10.95 10.95 0 0 1-5.302-1.362l-4.096.984a1 1 0 0 1-1.206-1.206l.981-4.087A10.95 10.95 0 0 1 .652 12c0-6.075 4.925-11 11-11m0 1.8a9.2 9.2 0 0 0-8.048 13.656l.34.612-.841 3.498 3.504-.841.612.336A9.2 9.2 0 1 0 11.653 2.8m.496 4.2c.22 0 .4.18.4.4v3.7h3.704c.22 0 .4.18.4.4v1a.4.4 0 0 1-.4.4h-3.704v3.7a.4.4 0 0 1-.4.4h-1a.4.4 0 0 1-.4-.4v-3.7H7.052a.4.4 0 0 1-.4-.4v-1c0-.22.179-.4.4-.4h3.694V7.4c0-.22.18-.4.4-.4z"/>
+                      </svg>
+                    </button>
+                    <button
+                      ref={historyButtonRef}
+                      className="agent-header-btn"
+                      title="历史"
+                      onClick={() => setIsHistoryPopupOpen(!isHistoryPopupOpen)}
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24">
+                        <path fill="#000" d="M15.18 8a7.537 7.537 0 1 1 0 15.074A7.537 7.537 0 0 1 15.18 8m0 1.8a5.737 5.737 0 0 0 0 11.473 5.737 5.737 0 0 0 0-11.473m-9.185 6.595c.22 0 .4.18.4.4v1.201a.4.4 0 0 1-.4.4H.985a.4.4 0 0 1-.401-.4v-1.2c0-.221.18-.4.4-.4zM15.145 12c.221 0 .4.18.4.4v3.08l2.012 1.163a.4.4 0 0 1 .145.546l-.5.866a.4.4 0 0 1-.546.146l-2.912-1.681V12.4c0-.22.18-.4.4-.4zm-9.15-2.8c.22 0 .399.179.399.4v1.2a.4.4 0 0 1-.4.4H1.05a.4.4 0 0 1-.4-.4V9.6c0-.221.179-.4.4-.4zm16.322-7.197c.221 0 .4.18.4.4v1.2a.4.4 0 0 1-.4.4H1.05a.4.4 0 0 1-.4-.4v-1.2c0-.22.179-.4.4-.4z"/>
+                      </svg>
+                    </button>
+                    <ChatHistoryPopup
+                      isOpen={isHistoryPopupOpen}
+                      onClose={() => setIsHistoryPopupOpen(false)}
+                      anchorRef={historyButtonRef}
+                    />
+                    <button className="agent-header-btn" title="搜索文件">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24">
+                        <path fill="#000" d="M18.893 1.982a2.22 2.22 0 0 1 1.99 2.226l-.073 9.388A4.98 4.98 0 0 1 22.15 17a4.98 4.98 0 0 1-1.013 3.014l1.13 1.13a.4.4 0 0 1 0 .566l-.707.707a.4.4 0 0 1-.566 0l-1.184-1.185a5 5 0 0 1-2.66.768c-.976 0-1.886-.28-2.655-.763H3.845l-.228-.011a2.22 2.22 0 0 1-1.991-2.235l.115-10.009c.005-.457.167-.896.454-1.247l.132-.144 5.034-5.034c.328-.328.759-.53 1.216-.577l.198-.01h9.89zM17.149 13.8a3.2 3.2 0 1 0 .001 6.401 3.2 3.2 0 0 0 0-6.401m-6.87-5.281a1.9 1.9 0 0 1-1.9 1.899H3.525l-.098 8.595a.42.42 0 0 0 .42.424h8.938a5 5 0 0 1 6.235-7.074l.065-8.169a.42.42 0 0 0-.42-.423H10.28zm-6.434.1H8.38a.1.1 0 0 0 .1-.1V3.983z"/>
+                      </svg>
+                    </button>
+                    <button className="agent-header-btn" title="折叠" onClick={onClose}>
+                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24">
+                        <path fill="#000" d="M11.036 12.117a.5.5 0 0 1 .5.5v8a.4.4 0 0 1-.4.4h-1a.4.4 0 0 1-.401-.4V15.3l-7.074 7.054a.4.4 0 0 1-.566 0l-.706-.708a.4.4 0 0 1 0-.566l7.183-7.162H3.036a.4.4 0 0 1-.4-.4v-1.002c0-.22.179-.4.4-.4zm9.787-10.472a.4.4 0 0 1 .565.001l.707.708a.4.4 0 0 1 0 .566l-7.109 7.083h5.538a.4.4 0 0 1 .4.4v1a.4.4 0 0 1-.4.401h-8a.5.5 0 0 1-.5-.5v-8c0-.222.179-.4.4-.4h1a.4.4 0 0 1 .4.4V8.62z"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                {/* 内容区域 */}
+                <div id="agent-chat-sessions" className="agent-chat-sessions">
+                  {renderableMessages.length === 0 ? (
+                    <>
+                      <div className="flex-1"></div>
+                      {/* 空状态：欢迎信息 */}
+                      <div className="agent-welcome-section">
+                        <div className="agent-logo">
+                          <div className="agent-logo-circle">LO</div>
+                        </div>
+                        <div className="agent-welcome-title">Hi，我是你的AI设计师</div>
+                        <div className="agent-welcome-subtitle">让我们开始今天的创作吧！</div>
+                      </div>
+
+                      {/* 推荐任务卡片 */}
+                      <div className="agent-suggested-tasks">
+                        {suggestedTasks.map((task) => (
+                          <div key={task.id} className="suggested-task-card">
+                            <div className="task-card-content">
+                              <div className="task-card-text">
+                                <div className="task-card-title">{task.title}</div>
+                                <div className="task-card-description">{task.description}</div>
+                                <div className="task-card-actions">
+                                  <button 
+                                    className="task-use-btn"
+                                    onClick={() => handleUseTask(task)}
+                                  >
+                                    使用
+                                  </button>
+                                </div>
+                              </div>
+                              <div className="task-card-images">
+                                {task.images.map((img, idx) => (
+                                  <div
+                                    key={idx}
+                                    className={`task-image ${idx === 0 ? 'task-image-center' : idx === 1 ? 'task-image-left' : 'task-image-right'}`}
+                                    style={{
+                                      transform: idx === 0 
+                                        ? 'translate(51px, 12px) rotate(0deg)' 
+                                        : idx === 1 
+                                        ? 'translate(17px, 32px) rotate(-15deg)' 
+                                        : 'translate(97px, 32px) rotate(15deg)',
+                                      zIndex: 3 - idx,
+                                    }}
+                                  >
+                                    <img src={img} alt={task.title} />
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                        <button className="agent-switch-btn">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="15" fill="none" viewBox="0 0 14 15">
+                            <path fill="#86909C" d="M12.67 5.062a.17.17 0 0 1 .284.046q.142.354.245.73a6.42 6.42 0 0 1-4.222 7.767q-.156.05-.316.093a6.42 6.42 0 0 1-6.67-2.188.23.23 0 0 1 .002-.285l.37-.463a.245.245 0 0 1 .383.01 5.37 5.37 0 0 0 5.643 1.912l.214-.063a5.37 5.37 0 0 0 3.76-4.887l-1.416-.37a.175.175 0 0 1-.087-.287zm-7.33-3.76a6.42 6.42 0 0 1 6.67 2.188.23.23 0 0 1-.003.285l-.37.462a.244.244 0 0 1-.383-.008 5.368 5.368 0 0 0-9.617 3.037l.004.006 1.406.376a.176.176 0 0 1 .088.284l-1.772 2.074a.17.17 0 0 1-.287-.043A6.4 6.4 0 0 1 .693 6.31a6.43 6.43 0 0 1 4.021-4.807q.305-.115.625-.201"/>
+                          </svg>
+                          <span className="agent-switch-text">切换</span>
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex-1"></div>
+                      <div className="agent-chat-messages-wrapper">
+                        {(() => {
+                          // 按 source 字段分组，每个 source=client 时开始一个新的 session
+                          const sessions: Array<{ userMessage: RenderableMessage | null; agentMessages: RenderableMessage[] }> = [];
+                          let currentSession: { userMessage: RenderableMessage | null; agentMessages: RenderableMessage[] } | null = null;
+
+                          renderableMessages.forEach((message) => {
+                            if (message.source === 'client') {
+                              // 开始新的 session
+                              if (currentSession) {
+                                sessions.push(currentSession);
+                              }
+                              currentSession = {
+                                userMessage: message.renderType === 'user' ? message : null,
+                                agentMessages: [],
+                              };
+                            } else if (message.source === 'server' && currentSession) {
+                              // 添加到当前 session 的 agent 消息
+                              currentSession.agentMessages.push(message);
+                            } else if (message.source === 'server' && !currentSession) {
+                              // 如果没有用户消息，创建一个空的 session
+                              currentSession = {
+                                userMessage: null,
+                                agentMessages: [message],
+                              };
+                            }
+                          });
+
+                          // 添加最后一个 session
+                          if (currentSession) {
+                            sessions.push(currentSession);
+                          }
+
+                          return sessions.map((session, sessionIndex) => {
+                            const sessionId = session.userMessage?.id || `session-${sessionIndex}`;
+                            const firstAgentMessage = session.agentMessages[0];
+                            const sessionDate = firstAgentMessage 
+                              ? new Date(firstAgentMessage.timestamp) 
+                              : session.userMessage 
+                              ? new Date(session.userMessage.timestamp)
+                              : new Date();
+                            const prevSession = sessionIndex > 0 ? sessions[sessionIndex - 1] : null;
+                            const prevSessionDate = prevSession && prevSession.agentMessages[0]
+                              ? new Date(prevSession.agentMessages[0].timestamp)
+                              : null;
+                            const showDate = !prevSessionDate || 
+                              sessionDate.toDateString() !== prevSessionDate.toDateString();
+
+                            return (
+                              <div key={sessionId} className="relative flex flex-col gap-8" data-testid={`chat-session-${sessionId}`}>
+                                {/* 用户消息 */}
+                                {session.userMessage && (
+                                  <div className="agent-chat-user-input flex flex-col gap-3" data-testid="user-message">
+                                    <div className="flex w-full items-start justify-end gap-1 pl-6">
+                                      <div className="agent-chat-user-input-text-container overflow-hidden">
+                                        <div 
+                                          data-testid="user-message-text" 
+                                          className="rounded-lg bg-[rgba(241,241,243,0.75)] px-4 py-3 cursor-text select-text font-inter whitespace-pre-wrap break-words text-[14px] font-medium leading-[160%] text-[#242423]"
+                                        >
+                                          {session.userMessage.content?.text || ''}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                )}
+
+                                {/* Agent 消息组 */}
+                                {session.agentMessages.length > 0 && (
+                                  <div className="flex flex-col gap-2">
+                                    {/* 日期分隔符 */}
+                                    {showDate && (
+                                      <div className="flex items-center justify-between gap-1 pr-14">
+                                        <span className="font-[Poppins] text-[11px] font-normal leading-[160%] text-[#A4A9B2]">
+                                          {sessionDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                                        </span>
+                                      </div>
+                                    )}
+
+                                    {/* Agent 消息列表 */}
+                                    <div className="flex flex-col gap-6 pr-6">
+                                      {session.agentMessages.map((message) => {
+                                        return (
+                                          <div
+                                            key={message.id || `msg-${Math.random()}`}
+                                            data-testid={`agent-message-${message.id}`}
+                                            className={`agent-chat-message empty:hidden ${message.renderType}`}
+                                          >
+                                            {/* 文本消息 */}
+                                            {message.renderType === 'text' && (
+                                              <div data-testid="agent-message-text">
+                                                <TextContent 
+                                                  contentId={message.content?.contentId}
+                                                  text={message.content?.text || ''}
+                                                  streamState={message.content?.streamState || 'completed'}
+                                                />
+                                              </div>
+                                            )}
+
+                                            {/* 计划消息 */}
+                                            {message.renderType === 'plan' && message.content?.steps && (
+                                              <div data-testid="agent-message-plan">
+                                                <PlanContent 
+                                                  jobId={message.content.jobId || ''}
+                                                  title={message.content.planTitle || '制定计划'}
+                                                  steps={message.content.steps}
+                                                />
+                                              </div>
+                                            )}
+
+                                            {/* Artifact 消息 - 渲染为特殊节点 */}
+                                            {message.renderType === 'artifact' && (
+                                              <div 
+                                                data-testid="agent-message-artifact"
+                                                className="artifact-special-node"
+                                              >
+                                                <ArtifactContent 
+                                                  artifactId={message.content?.artifactId || ''}
+                                                  type={message.content?.artifactType}
+                                                  title={message.content?.artifactTitle}
+                                                  data={message.content?.artifactData || null}
+                                                  isLoading={!message.content?.artifactData}
+                                                />
+                                              </div>
+                                            )}
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                )}
+
+                                {/* Agent 任务完成标记 */}
+                                {session.agentMessages.length > 0 && (() => {
+                                  // 判断 session 是否完成：所有 agent 消息都已完成（暂时简化处理）
+                                  const isCompleted = session.agentMessages.every(msg => 
+                                    msg.content?.streamState === 'completed' || !msg.content?.streamState
+                                  );
+                                  
+                                  if (isCompleted) {
+                                    return (
+                                      <div className="agent-chat-completed flex h-11 w-fit items-center" data-testid="agent-task-completed">
+                                        <div 
+                                          title="" 
+                                          role="button" 
+                                          aria-label="animation" 
+                                          tabIndex={0} 
+                                          style={{
+                                            width: '30px',
+                                            height: '30px',
+                                            overflow: 'hidden',
+                                            margin: '0px 0px 0px -6px',
+                                            outline: 'none',
+                                            pointerEvents: 'none',
+                                          }}
+                                        >
+                                          {/* 简化的完成图标 */}
+                                          <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30">
+                                            <circle cx="15" cy="15" r="13" fill="#22c55e" opacity="0.2"/>
+                                            <circle cx="15" cy="15" r="10" fill="#22c55e"/>
+                                            <path d="M10 15l3 3 7-7" stroke="white" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+                                          </svg>
+                                        </div>
+                                        <span className="font-[Poppins] text-sm font-medium text-[#2F3640]">Lovart 已完成当前任务</span>
+                                      </div>
+                                    );
+                                  }
+                                  return null;
+                                })()}
+                              </div>
+                            );
+                          });
+                        })()}
+                        <div ref={chatEndRef} />
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {/* 输入区域 */}
+                <div id="agent-chat-footer" className="agent-chat-footer">
+                  <div className="agent-input-container">
+                    <div className="agent-input-wrapper">
+                      <div
+                        ref={inputRef}
+                        className="agent-input-editor"
+                        contentEditable
+                        onInput={handleInputChange}
+                        onKeyDown={handleInputKeyDown}
+                        data-placeholder="请输入你的设计需求"
+                      />
+                    </div>
+                    <div className="agent-input-actions">
+                      <div className="agent-input-menus">
+                        <button className="agent-menu-btn" title="添加">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24">
+                            <path fill="#000" d="M12.6 1a.4.4 0 0 1 .4.4v9.605h9.6a.4.4 0 0 1 .4.4v1.2a.4.4 0 0 1-.4.4H13V22.6a.4.4 0 0 1-.4.4h-1.2a.4.4 0 0 1-.4-.4v-9.595H1.4a.4.4 0 0 1-.4-.4v-1.2c0-.221.18-.4.4-.4H11V1.399c0-.22.18-.399.4-.399z"/>
+                          </svg>
+                        </button>
+                        <button className="agent-menu-btn" title="提及">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24">
+                            <path fill="#000" d="M7.38 2.127A10.903 10.903 0 0 1 22.9 12v1a3.902 3.902 0 0 1-7.152 2.154 4.9 4.9 0 1 1-.648-6.95V8a.901.901 0 0 1 1.8 0v5a2.1 2.1 0 0 0 2.1 2.1 2.1 2.1 0 0 0 2.1-2.1v-1a9.1 9.1 0 0 0-7.009-8.857A9.102 9.102 0 0 0 3.092 13.86a9.102 9.102 0 0 0 14.368 5.42.9.9 0 0 1 1.08 1.44 10.9 10.9 0 0 1-17.21-6.493 10.9 10.9 0 0 1 6.05-12.1M12 8.9a3.1 3.1 0 1 0 0 6.2 3.1 3.1 0 0 0 0-6.2"/>
+                          </svg>
+                        </button>
+                        <button className="agent-menu-btn" title="更多">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24">
+                            <path fill="#000" d="M11.645 1c6.074 0 11 4.925 11 11s-4.926 11-11 11c-6.075 0-11-4.925-11-11s4.925-11 11-11M2.489 12.9a9.2 9.2 0 0 0 7.056 8.057A15.55 15.55 0 0 1 6.732 12.9zm14.069 0a15.54 15.54 0 0 1-2.814 8.057 9.2 9.2 0 0 0 7.057-8.057zm-8.023 0a13.75 13.75 0 0 0 3.11 7.844 13.75 13.75 0 0 0 3.11-7.844zm1.009-9.856a9.2 9.2 0 0 0-7.055 8.057h4.243a15.55 15.55 0 0 1 2.812-8.057m2.1.212A13.75 13.75 0 0 0 8.536 11.1h6.22a13.75 13.75 0 0 0-3.11-7.845m2.101-.212a15.55 15.55 0 0 1 2.813 8.057H20.8a9.2 9.2 0 0 0-7.056-8.057"/>
+                          </svg>
+                        </button>
+                        <button className="agent-menu-btn" title="设置">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24">
+                            <path fill="#000" d="M10.8 1.307a2.33 2.33 0 0 1 2.4 0l7.67 4.602A2.33 2.33 0 0 1 22 7.907v8.361a2.33 2.33 0 0 1-1.13 1.998l-7.67 4.602-.141.078a2.33 2.33 0 0 1-2.258-.078l-7.67-4.602A2.33 2.33 0 0 1 2 16.268V7.907a2.33 2.33 0 0 1 1.003-1.915l.128-.083zm-7 14.961a.53.53 0 0 0 .258.454l7.06 4.235V13.15L3.8 8.925zm9.118-3.136v7.805l7.024-4.215a.53.53 0 0 0 .258-.454v-7.34zM12.273 2.85a.53.53 0 0 0-.546 0L4.444 7.22l7.558 4.364 7.556-4.363z"/>
+                          </svg>
+                        </button>
+                      </div>
+                      <div className="agent-input-right">
+                        <button className="agent-thinking-mode-btn">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24">
+                            <path fill="#000" d="M15.485 20.14c.284 0 .515.23.515.515 0 .71-.576 1.285-1.286 1.285H9.286c-.71 0-1.286-.575-1.286-1.285 0-.284.23-.515.515-.515zM12 1.334a8 8 0 0 1 4 14.926v1.414c0 .737-.597 1.333-1.333 1.333H9.333A1.333 1.333 0 0 1 8 17.674V16.26a8 8 0 0 1 4-14.927m0 1.8a6.2 6.2 0 0 0-6.192 5.88l-.008.32A6.2 6.2 0 0 0 8.9 14.703l.899.52v1.984h4.4v-1.985l.899-.52A6.2 6.2 0 0 0 18.2 9.335l-.008-.32a6.2 6.2 0 0 0-5.873-5.873z"/>
+                          </svg>
+                          <span>思考模式</span>
+                        </button>
+                        <button 
+                          className="agent-send-btn"
+                          onClick={handleGenerate}
+                          disabled={!prompt.trim()}
+                          title="发送"
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24">
+                            <path fill="#000" d="M11.293 3.293a1 1 0 0 1 1.414 0l8 8a1 1 0 0 1-1.414 1.414L13 6.414V20a1 1 0 1 1-2 0V6.414l-6.293 6.293a1 1 0 0 1-1.414-1.414z"/>
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </>
+  );
+};
+
+export default AIAgentPanel;

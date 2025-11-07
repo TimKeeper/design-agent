@@ -1,0 +1,131 @@
+.floating-toolbar {
+  position: fixed;
+  left: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 100;
+  border: 1px solid #e5e7eb;
+}
+
+.toolbar-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.toolbar-icon-button {
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  color: #1f2937;
+  font-size: 18px;
+  position: relative;
+}
+
+.toolbar-icon-button:hover {
+  background: #f3f4f6;
+}
+
+.toolbar-icon-button:active {
+  background: #e5e7eb;
+  transform: scale(0.95);
+}
+
+.toolbar-icon-button.selected {
+  background: #f3f4f6;
+}
+
+.toolbar-icon {
+  width: 20px;
+  height: 20px;
+  color: #1f2937;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.toolbar-divider {
+  width: 32px;
+  height: 1px;
+  background: #e5e7eb;
+  margin: 4px 0;
+}
+
+.toolbar-ai-button {
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  color: white;
+  position: relative;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+}
+
+.toolbar-ai-button:hover {
+  background: linear-gradient(135deg, #5568d3 0%, #653a8f 100%);
+  box-shadow: 0 4px 16px rgba(102, 126, 234, 0.5);
+  transform: translateY(-2px) scale(1.05);
+}
+
+.toolbar-ai-button:active {
+  transform: translateY(0) scale(1);
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+}
+
+.ai-icon {
+  width: 18px;
+  height: 18px;
+  color: white;
+  transition: transform 0.3s;
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.2));
+}
+
+.toolbar-ai-button:hover .ai-icon {
+  transform: scale(1.1) rotate(5deg);
+}
+
+/* 加载动画 */
+.loading-spinner-small {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(31, 41, 55, 0.3);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.toolbar-icon-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+

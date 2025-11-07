@@ -1,0 +1,97 @@
+.image-component {
+  width: 100%;
+  height: 100%;
+  min-height: 300px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background-color: #f3f4f6;
+  border-radius: 4px;
+}
+
+.image-content {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none; /* 防止图片影响拖拽 */
+  user-select: none;
+}
+
+.image-fit-contain {
+  object-fit: contain;
+}
+
+.image-fit-cover {
+  object-fit: cover;
+}
+
+.image-fit-fill {
+  object-fit: fill;
+}
+
+.image-fit-none {
+  object-fit: none;
+}
+
+.image-fit-scale-down {
+  object-fit: scale-down;
+}
+
+.image-loading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.loading-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid #e5e7eb;
+  border-top-color: #3b82f6;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.image-error {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: #ef4444;
+  font-size: 14px;
+  text-align: center;
+  padding: 16px;
+}
+
+.image-error svg {
+  color: #ef4444;
+  opacity: 0.5;
+}
+
+.image-error-url {
+  font-size: 12px;
+  color: #9ca3af;
+  word-break: break-all;
+  max-width: 200px;
+  margin-top: 8px;
+}
+

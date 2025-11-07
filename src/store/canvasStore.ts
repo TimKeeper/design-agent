@@ -1,0 +1,528 @@
+import { create } from 'zustand';
+import { Component, CanvasData, EditState, Position, Size, ComponentType, BaseComponentContent, VoiceoverScriptContent, StoryBoardContent, MarkdownContent, TextContent } from '../types';
+import * as api from '../services/api';
+
+interface HistoryState {
+  components: Component[];
+  canvasZoom: number;
+  canvasPan: Position;
+}
+
+interface CanvasStore {
+  // 数据
+  components: Component[];
+  canvasZoom: number;
+  canvasPan: Position;
+  editState: EditState;
+  isDraggingComponent: boolean;
+  copiedComponent: Component | null;
+  pendingTextComponent: boolean;
+  setIsDraggingComponent: (isDragging: boolean) => void;
+  setPendingTextComponent: (pending: boolean) => void;
+  
+  // 撤销/重做
+  history: HistoryState[];
+  historyIndex: number;
+  canUndo: boolean;
+  canRedo: boolean;
+  undo: () => void;
+  redo: () => void;
+  saveHistory: () => void;
+  
+  // 操作
+  addComponent: (component: Component) => void;
+  createTextComponent: (position: Position) => Component;
+  updateComponent: (id: string, updates: Partial<Component>, skipHistory?: boolean) => void;
+  deleteComponent: (id: string) => void;
+  setCanvasZoom: (zoom: number) => void;
+  setCanvasPan: (pan: Position) => void;
+  setEditMode: (mode: EditState['mode'], componentId?: string | null) => void;
+  setSelectedComponent: (componentId: string | null) => void;
+  
+  // AI Agent 操作
+  addComponentFromAI: (type: ComponentType, content: BaseComponentContent, position?: Position, size?: Size) => void;
+  
+  // 复制/粘贴操作
+  copyComponent: (id: string) => void;
+  pasteComponent: (position?: Position) => void;
+  clearCanvas: () => void;
+  getCopiedComponent: () => Component | null;
+  
+  // 数据持久化
+  getCanvasData: () => CanvasData;
+  loadCanvasData: (data: CanvasData) => void;
+  saveToServer: () => Promise<void>;
+  loadFromServer: () => Promise<void>;
+  initializeDefaultData: () => void;
+  currentProjectId: string;
+  setProjectId: (id: string) => void;
+}
+
+export const useCanvasStore = create<CanvasStore>((set, get) => {
+  // 创建初始历史记录
+  const createHistoryState = (): HistoryState => ({
+    components: get().components,
+    canvasZoom: get().canvasZoom,
+    canvasPan: get().canvasPan,
+  });
+
+  return {
+    // 初始状态
+    components: [],
+    canvasZoom: 1,
+    canvasPan: { x: 0, y: 0 },
+    editState: {
+      mode: 'idle',
+      editingComponentId: null,
+      selectedComponentId: null,
+    },
+    isDraggingComponent: false,
+    setIsDraggingComponent: (isDragging) => set({ isDraggingComponent: isDragging }),
+    pendingTextComponent: false,
+    setPendingTextComponent: (pending) => set({ pendingTextComponent: pending }),
+    currentProjectId: 'default',
+    setProjectId: (id) => set({ currentProjectId: id }),
+    copiedComponent: null as Component | null,
+    
+    // 撤销/重做
+    history: [] as HistoryState[],
+    historyIndex: -1,
+    canUndo: false,
+    canRedo: false,
+    
+    // 保存历史记录
+    saveHistory: () => {
+      const state = get();
+      const newHistoryState = createHistoryState();
+      const newHistory = [...state.history.slice(0, state.historyIndex + 1), newHistoryState];
+      // 限制历史记录最大长度为 50
+      const maxHistory = 50;
+      const trimmedHistory = newHistory.length > maxHistory 
+        ? newHistory.slice(-maxHistory) 
+        : newHistory;
+      
+      set({
+        history: trimmedHistory,
+        historyIndex: trimmedHistory.length - 1,
+        canUndo: trimmedHistory.length > 1,
+        canRedo: false,
+      });
+    },
+    
+    // 撤销
+    undo: () => {
+      const state = get();
+      
+      // 如果正在编辑，先退出编辑模式（模拟点击空白区域）
+      if (state.editState.mode === 'editing') {
+        // 让所有正在编辑的元素失去焦点
+        const activeElement = document.activeElement;
+        if (activeElement && activeElement instanceof HTMLElement) {
+          if (activeElement.contentEditable === 'true' || 
+              activeElement.contentEditable === '' ||
+              activeElement.tagName === 'INPUT' ||
+              activeElement.tagName === 'TEXTAREA') {
+            activeElement.blur();
+          }
+        }
+        // 退出编辑模式（这会保存历史记录）
+        get().setEditMode('idle');
+        // 取消选中组件
+        get().setSelectedComponent(null);
+        
+        // 延迟执行撤销，确保编辑模式已完全退出
+        setTimeout(() => {
+          const newState = get();
+          if (newState.historyIndex > 0) {
+            const previousState = newState.history[newState.historyIndex - 1];
+            set({
+              components: previousState.components,
+              canvasZoom: previousState.canvasZoom,
+              canvasPan: previousState.canvasPan,
+              historyIndex: newState.historyIndex - 1,
+              canUndo: newState.historyIndex - 1 > 0,
+              canRedo: true,
+            });
+          }
+        }, 0);
+        return;
+      }
+      
+      // 正常撤销流程
+      if (state.historyIndex > 0) {
+        const previousState = state.history[state.historyIndex - 1];
+        set({
+          components: previousState.components,
+          canvasZoom: previousState.canvasZoom,
+          canvasPan: previousState.canvasPan,
+          historyIndex: state.historyIndex - 1,
+          canUndo: state.historyIndex - 1 > 0,
+          canRedo: true,
+        });
+      }
+    },
+    
+    // 重做
+    redo: () => {
+      const state = get();
+      
+      // 如果正在编辑，先退出编辑模式（模拟点击空白区域）
+      if (state.editState.mode === 'editing') {
+        // 让所有正在编辑的元素失去焦点
+        const activeElement = document.activeElement;
+        if (activeElement && activeElement instanceof HTMLElement) {
+          if (activeElement.contentEditable === 'true' || 
+              activeElement.contentEditable === '' ||
+              activeElement.tagName === 'INPUT' ||
+              activeElement.tagName === 'TEXTAREA') {
+            activeElement.blur();
+          }
+        }
+        // 退出编辑模式（这会保存历史记录）
+        get().setEditMode('idle');
+        // 取消选中组件
+        get().setSelectedComponent(null);
+        
+        // 延迟执行重做，确保编辑模式已完全退出
+        setTimeout(() => {
+          const newState = get();
+          if (newState.historyIndex < newState.history.length - 1) {
+            const nextState = newState.history[newState.historyIndex + 1];
+            set({
+              components: nextState.components,
+              canvasZoom: nextState.canvasZoom,
+              canvasPan: nextState.canvasPan,
+              historyIndex: newState.historyIndex + 1,
+              canUndo: true,
+              canRedo: newState.historyIndex + 1 < newState.history.length - 1,
+            });
+          }
+        }, 0);
+        return;
+      }
+      
+      // 正常重做流程
+      if (state.historyIndex < state.history.length - 1) {
+        const nextState = state.history[state.historyIndex + 1];
+        set({
+          components: nextState.components,
+          canvasZoom: nextState.canvasZoom,
+          canvasPan: nextState.canvasPan,
+          historyIndex: state.historyIndex + 1,
+          canUndo: true,
+          canRedo: state.historyIndex + 1 < state.history.length - 1,
+        });
+      }
+    },
+
+  // 添加组件
+  addComponent: (component) => {
+    set((state) => ({
+      components: [...state.components, component],
+    }));
+    get().saveHistory();
+  },
+  
+  // 创建文本组件（在指定位置）
+  createTextComponent: (position: Position) => {
+    const component: Component = {
+      id: `comp-Text-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      type: 'Text',
+      position,
+      size: { width: 300, height: 150 },
+      content: { text: '' } as TextContent,
+      metadata: {
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        aiGenerated: false,
+      },
+    };
+    get().addComponent(component);
+    get().setPendingTextComponent(false);
+    
+    // 自动聚焦到文本组件
+    // 使用 requestAnimationFrame 确保组件已渲染
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        get().setSelectedComponent(component.id);
+        get().setEditMode('editing', component.id);
+      }, 50);
+    });
+    
+    return component;
+  },
+
+  // 更新组件
+  updateComponent: (id, updates, skipHistory = false) => {
+    set((state) => ({
+      components: state.components.map((comp) =>
+        comp.id === id
+          ? {
+              ...comp,
+              ...updates,
+              metadata: {
+                ...comp.metadata,
+                createdAt: comp.metadata?.createdAt || new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+                aiGenerated: comp.metadata?.aiGenerated || false,
+              },
+            }
+          : comp
+      ),
+    }));
+    // 延迟保存历史记录，避免拖拽或编辑时频繁保存
+    if (!skipHistory) {
+      const isDragging = get().editState.mode === 'dragging';
+      const isEditing = get().editState.mode === 'editing';
+      // 只有在非拖拽且非编辑模式下才立即保存（编辑模式会在 blur 时保存）
+      if (!isDragging && !isEditing) {
+        get().saveHistory();
+      }
+    }
+  },
+
+  // 删除组件
+  deleteComponent: (id) => {
+    set((state) => ({
+      components: state.components.filter((comp) => comp.id !== id),
+    }));
+    get().saveHistory();
+  },
+
+  // 设置画布缩放
+  setCanvasZoom: (zoom) => set({ canvasZoom: zoom }),
+
+  // 设置画布平移
+  setCanvasPan: (pan) => set({ canvasPan: pan }),
+
+  // 设置编辑模式
+  setEditMode: (mode, componentId = null) => {
+    const prevMode = get().editState.mode;
+    set((state) => ({
+      editState: {
+        ...state.editState,
+        mode,
+        editingComponentId: componentId,
+      },
+    }));
+    // 如果从拖拽模式退出，保存历史记录
+    if (prevMode === 'dragging' && mode !== 'dragging') {
+      get().saveHistory();
+    }
+    // 如果从编辑模式退出（从 editing 变为 idle），保存历史记录
+    if (prevMode === 'editing' && mode === 'idle') {
+      get().saveHistory();
+    }
+  },
+
+  // 设置选中的组件
+  setSelectedComponent: (componentId) =>
+    set((state) => ({
+      editState: {
+        ...state.editState,
+        selectedComponentId: componentId,
+      },
+    })),
+
+  // 复制组件
+  copyComponent: (id) => {
+    const component = get().components.find(comp => comp.id === id);
+    if (component) {
+      set({ copiedComponent: component });
+    }
+  },
+
+  // 粘贴组件
+  pasteComponent: (position) => {
+    const copiedComponent = get().copiedComponent;
+    if (copiedComponent) {
+      const newComponent: Component = {
+        ...copiedComponent,
+        id: `comp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        position: position || {
+          x: copiedComponent.position.x + 20,
+          y: copiedComponent.position.y + 20,
+        },
+        metadata: {
+          ...copiedComponent.metadata,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+      };
+      get().addComponent(newComponent);
+      get().setSelectedComponent(newComponent.id);
+      // addComponent 已经保存历史记录，这里不需要再保存
+    }
+  },
+
+  // 获取复制的组件
+  getCopiedComponent: () => get().copiedComponent,
+
+  // 清空画布
+  clearCanvas: () => {
+    set({ components: [] });
+    set({ editState: { mode: 'idle', editingComponentId: null, selectedComponentId: null } });
+    get().saveHistory();
+  },
+
+  // AI Agent 添加组件
+  addComponentFromAI: (type, content, position, size) => {
+    const defaultSize: Size = {
+      width: type === 'VoiceoverScript' ? 400 : 600,
+      height: type === 'VoiceoverScript' ? 300 : 400,
+    };
+
+    const defaultPosition: Position = position || {
+      x: Math.random() * 500 + 100,
+      y: Math.random() * 500 + 100,
+    };
+
+    // 根据类型创建正确的内容类型
+    let typedContent: VoiceoverScriptContent | StoryBoardContent | MarkdownContent;
+    if (type === 'VoiceoverScript') {
+      typedContent = content as VoiceoverScriptContent;
+    } else if (type === 'StoryBoard') {
+      typedContent = content as StoryBoardContent;
+    } else {
+      typedContent = content as MarkdownContent;
+    }
+
+    const component: Component = {
+      id: `comp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      type,
+      position: defaultPosition,
+      size: size || defaultSize,
+      content: typedContent,
+      metadata: {
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        aiGenerated: true,
+      },
+    };
+
+    get().addComponent(component);
+  },
+
+  // 获取完整数据对象
+  getCanvasData: () => {
+    const state = get();
+    return {
+      version: '1.0.0',
+      components: state.components,
+      canvas: {
+        zoom: state.canvasZoom,
+        pan: state.canvasPan,
+      },
+    };
+  },
+
+  // 加载数据
+  loadCanvasData: (data) => {
+    set({
+      components: data.components,
+      canvasZoom: data.canvas.zoom,
+      canvasPan: data.canvas.pan,
+    });
+    // 加载数据后保存初始历史记录
+    get().saveHistory();
+  },
+
+  // 保存到服务端
+  saveToServer: async () => {
+    try {
+      const data = get().getCanvasData();
+      const projectId = get().currentProjectId;
+      await api.saveCanvasData(data, projectId);
+    } catch (error) {
+      console.error('Failed to save canvas data to server:', error);
+      throw error;
+    }
+  },
+
+  // 从服务端加载
+  loadFromServer: async () => {
+    try {
+      const projectId = get().currentProjectId;
+      const data = await api.getCanvasData(projectId);
+      get().loadCanvasData(data);
+    } catch (error) {
+      console.error('Failed to load canvas data from server:', error);
+      throw error;
+    }
+  },
+
+  // 初始化默认数据（强制初始化，不检查已有组件）
+  initializeDefaultData: () => {
+    const now = new Date().toISOString();
+
+    // 创建示例口播词组件
+    const voiceoverComponent: Component = {
+      id: 'comp-voiceover-001',
+      type: 'VoiceoverScript',
+      position: { x: 100, y: 100 },
+      size: { width: 450, height: 320 },
+      content: {
+        chinese: '第一视角,驾驶中。一个廉价感十足的旧日手机支架夹着手机。车辆经过一个减速带,手机"啪"一声从支架上飞出,掉在副驾脚垫上。',
+        english: 'First-person perspective, while driving. A cheap-looking old-fashioned phone holder is holding the phone. The car goes over a speed bump, and the phone flies off the holder with a "thud" and lands on the passenger side floor mat.',
+        points: 23,
+      },
+      metadata: {
+        createdAt: now,
+        updatedAt: now,
+        aiGenerated: false,
+      },
+    };
+
+    // 创建示例分镜脚本组件
+    const storyboardComponent: Component = {
+      id: 'comp-storyboard-001',
+      type: 'StoryBoard',
+      position: { x: 600, y: 100 },
+      size: { width: 650, height: 500 },
+      content: {
+        scriptId: 'S0001',
+        segments: [
+          {
+            timeRange: '0-3s',
+            title: '钩子',
+            storySummary: '女生从电梯里走出来,手拎着东西,一边打字一边走路,mix出现女孩发的消息。',
+            visuals: '第一视角,旧支架上的手机在过减速带时飞出,掉在脚垫上',
+            problemHighlight: '第一视角,驾驶中。一个廉价感十足的旧日手机支架夹着手机。车辆经过一个减速带,手机"啪"一声从支架上飞出,掉在副驾脚垫上。',
+          },
+          {
+            timeRange: '4-7s',
+            title: '介绍痛点',
+            storySummary: '女孩被左脚绊倒了右脚,开始往前摔倒,背景开始进入平行宇宙切换。',
+            visuals: '女生摔倒瞬间,手机从手中滑落',
+            problemHighlight: '第一视角,驾驶中。一个廉价感十足的旧日手机支架夹着手机。车辆经过一个减速带,手机"啪"一声从支架上飞出,掉在副驾脚垫上。',
+          },
+          {
+            timeRange: '8-13s',
+            title: '展示产品',
+            storySummary: '回到原宇宙,女孩倒在了地上,手稳稳拿着牛奶保持不落,特写牛奶品牌。',
+            visuals: '产品特写,展示新手机支架的稳定性和多功能性',
+            problemHighlight: '第一视角,驾驶中。一个廉价感十足的旧日手机支架夹着手机。车辆经过一个减速带,手机"啪"一声从支架上飞出,掉在副驾脚垫上。',
+          },
+        ],
+      },
+      metadata: {
+        createdAt: now,
+        updatedAt: now,
+        aiGenerated: false,
+      },
+    };
+
+    set({
+      components: [voiceoverComponent, storyboardComponent],
+    });
+    
+    // 立即保存到服务端
+    get().saveToServer().catch(error => {
+      console.error('Failed to save initial data to server:', error);
+    });
+    // 初始化后保存历史记录
+    get().saveHistory();
+  },
+  };
+});
+

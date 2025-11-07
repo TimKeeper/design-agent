@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Clear Canvas Storage</title>
+</head>
+<body>
+    <h1>Clear Canvas Storage</h1>
+    <button onclick="clearStorage()">Clear localStorage</button>
+    <div id="status"></div>
+    <script>
+        function clearStorage() {
+            localStorage.removeItem('canvasData');
+            document.getElementById('status').innerHTML = 'Storage cleared! Refresh your app now.';
+        }
+        
+        // Check current storage
+        const saved = localStorage.getItem('canvasData');
+        if (saved) {
+            document.getElementById('status').innerHTML = 'Current storage exists. Click button to clear.';
+        } else {
+            document.getElementById('status').innerHTML = 'No storage found.';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+.canvas-component {
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  cursor: move;
+  user-select: none;
+  overflow: hidden;
+  transition: box-shadow 0.2s;
+  touch-action: none;
+}
+
+.canvas-component.text {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.canvas-component.text:hover {
+  box-shadow: none;
+}
+
+.canvas-component.text.selected:not(.editing) {
+  box-shadow: none;
+  outline: 1px dashed #3b82f6;
+}
+
+.canvas-component:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.canvas-component.dragging {
+  opacity: 0.8;
+  z-index: 1000;
+}
+
+.canvas-component.editing {
+  cursor: default;
+  box-shadow: 0 0 0 2px #3b82f6;
+}
+
+.canvas-component.selected:not(.editing) {
+  box-shadow: 0 0 0 2px #3b82f6;
+  border-radius: 4px;
+}
+
+.component-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: #f3f4f6;
+  border-bottom: 1px solid #e5e7eb;
+  cursor: move;
+  user-select: none;
+}
+
+.component-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1f2937;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-badge {
+  font-size: 10px;
+  padding: 2px 6px;
+  background: #3b82f6;
+  color: white;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.component-close {
+  width: 20px;
+  height: 20px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 18px;
+  color: #6b7280;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.component-close:hover {
+  background: #e5e7eb;
+  color: #1f2937;
+}
+
+.component-content {
+  padding: 12px;
+  position: relative;
+}
+
+.canvas-component.text .component-content {
+  padding: 0;
+}
+
+.resize-handle {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 20px;
+  height: 20px;
+  cursor: nwse-resize;
+  background: linear-gradient(
+    135deg,
+    transparent 0%,
+    transparent 40%,
+    #9ca3af 40%,
+    #9ca3af 45%,
+    transparent 45%,
+    transparent 60%,
+    #9ca3af 60%,
+    #9ca3af 65%,
+    transparent 65%
+  );
+  border-radius: 0 0 8px 0;
+}
+
+.resize-handle:hover {
+  background: linear-gradient(
+    135deg,
+    transparent 0%,
+    transparent 40%,
+    #3b82f6 40%,
+    #3b82f6 45%,
+    transparent 45%,
+    transparent 60%,
+    #3b82f6 60%,
+    #3b82f6 65%,
+    transparent 65%
+  );
+}
+
+/* 编辑模式下的样式保护 */
+.canvas-component.editing .component-content {
+  pointer-events: auto;
+}
+
+.canvas-component:not(.editing) .editable-content {
+  pointer-events: auto;
+}
+

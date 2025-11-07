@@ -1,0 +1,120 @@
+.chat-history-popup {
+  width: 288px;
+}
+
+.border-panel {
+  border: 0.5px solid rgba(0, 0, 0, 0.1);
+  box-sizing: border-box;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  backdrop-filter: blur(16px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  outline: 0.5px solid rgba(0, 0, 0, 0.1);
+  outline-offset: -0.5px;
+}
+
+.shadow-lg {
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+.Tittle {
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: #1a1a1a;
+}
+
+.text-Text-\&\-Icon-offBlack {
+  color: #1a1a1a;
+}
+
+.text-neutral-g7 {
+  color: #4a5568;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.bg-grey-200 {
+  background-color: #f2f3f5;
+}
+
+.bg-grey-300 {
+  background-color: #e5e7eb;
+}
+
+.hover\:bg-grey-200:hover {
+  background-color: #f2f3f5;
+}
+
+.hover\:bg-grey-300:hover {
+  background-color: #e5e7eb;
+}
+
+.lovart-menu-popover-inner {
+  padding: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.lovart-menu-popover {
+  display: inline-block;
+  cursor: pointer;
+}
+
+.animate-in {
+  animation: fadeInZoom 0.1s ease-out;
+}
+
+.fade-in-0 {
+  animation: fadeInZoom 0.1s ease-out;
+}
+
+.zoom-in-95 {
+  animation: fadeInZoom 0.1s ease-out;
+}
+
+.duration-100 {
+  animation-duration: 0.1s;
+}
+
+.data-\[state\=closed\]\:animate-out {
+  animation: fadeOutZoom 0.075s ease-in;
+}
+
+.data-\[state\=closed\]\:fade-out-0 {
+  animation: fadeOutZoom 0.075s ease-in;
+}
+
+.data-\[state\=closed\]\:zoom-out-95 {
+  animation: fadeOutZoom 0.075s ease-in;
+}
+
+.data-\[state\=closed\]\:duration-75 {
+  animation-duration: 0.075s;
+}
+
+@keyframes fadeInZoom {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fadeOutZoom {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}

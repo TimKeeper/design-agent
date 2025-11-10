@@ -6,6 +6,7 @@ import {
 } from '../services/api';
 import { chatWsService } from '../services/chatWsService';
 import { chatMessageService } from '../services/chatMessageService';
+import { chatLocalStorage } from '../services/chatLocalStorage';
 import { useCanvasStore } from './canvasStore';
 import {
   UnifiedMessage,
@@ -68,6 +69,14 @@ const generateChatId = (): string => {
 export const useChatStore = create<ChatStore>((set, get) => {
   let wsMessageHandler: ((data: unknown) => void) | null = null;
 
+  // 辅助函数：同步消息到本地存储
+  const syncMessagesToLocalStorage = (chatId: string, messages: UnifiedMessage[]) => {
+    // 异步保存，不阻塞 UI
+    chatLocalStorage.saveChatMessages(chatId, messages).catch((error) => {
+      console.error(`Failed to sync messages to local storage for chat ${chatId}:`, error);
+    });
+  };
+
   return {
     chats: [],
     currentChatId: null,
@@ -94,24 +103,51 @@ export const useChatStore = create<ChatStore>((set, get) => {
         updateTimestamp: Date.now(),
       };
 
-      set((state: ChatStore) => ({
-        chats: [chat, ...state.chats],
-        currentChatId: chatId,
-        messagesByChat: {
-          ...state.messagesByChat,
-          [chatId]: [],
-        },
-        currentMessages: [],
-      }));
+      set((state: ChatStore) => {
+        // 确保新聊天被添加到列表开头，避免重复
+        const existingChatIndex = state.chats.findIndex((c) => c.id === chatId);
+        const updatedChats = existingChatIndex >= 0
+          ? state.chats // 如果已存在，不重复添加
+          : [chat, ...state.chats]; // 否则添加到开头
 
-      // 不再保存到本地存储，服务端是唯一数据源
+        return {
+          chats: updatedChats,
+          currentChatId: chatId,
+          messagesByChat: {
+            ...state.messagesByChat,
+            [chatId]: [],
+          },
+          currentMessages: [],
+        };
+      });
+
+      // 本地化数据：确保新创建的聊天在历史会话列表中可见，即使没有重新调用 getChatList 接口
 
       return chatId;
     },
 
-    switchChat: (chatId: string) => {
+    switchChat: async (chatId: string) => {
       const state = get();
-      const messages = state.messagesByChat[chatId] || [];
+      let messages = state.messagesByChat[chatId] || [];
+      
+      // 如果内存中没有消息，尝试从本地存储加载
+      if (messages.length === 0) {
+        try {
+          const localMessages = await chatLocalStorage.getChatMessages(chatId);
+          if (localMessages && localMessages.length > 0) {
+            messages = localMessages;
+            // 更新内存中的消息
+            set((state: ChatStore) => ({
+              messagesByChat: {
+                ...state.messagesByChat,
+                [chatId]: messages,
+              },
+            }));
+          }
+        } catch (error) {
+          console.error('Failed to load messages from local storage:', error);
+        }
+      }
       
       set({
         currentChatId: chatId,
@@ -123,6 +159,13 @@ export const useChatStore = create<ChatStore>((set, get) => {
       try {
         // 从服务端删除
         await deleteChatApi(chatId, projectId);
+
+        // 从本地存储删除
+        try {
+          await chatLocalStorage.deleteChatMessages(chatId);
+        } catch (error) {
+          console.warn('Failed to delete from local storage:', error);
+        }
 
         // 更新状态
         set((state: ChatStore) => {
@@ -159,17 +202,46 @@ export const useChatStore = create<ChatStore>((set, get) => {
 
     loadChatHistory: async (chatId: string) => {
       try {
-        // 直接从服务端加载
-        const messages = await getChatMessages(chatId);
+        // 先尝试从本地存储加载（用于本地新创建的聊天）
+        let localMessages: UnifiedMessage[] | null = null;
+        try {
+          localMessages = await chatLocalStorage.getChatMessages(chatId);
+        } catch (error) {
+          console.warn('Failed to load from local storage:', error);
+        }
 
-        // 更新状态
-        set((state: ChatStore) => ({
-          messagesByChat: {
-            ...state.messagesByChat,
-            [chatId]: messages,
-          },
-          currentMessages: state.currentChatId === chatId ? messages : state.currentMessages,
-        }));
+        // 如果本地有消息，先使用本地消息
+        if (localMessages && localMessages.length > 0) {
+          set((state: ChatStore) => ({
+            messagesByChat: {
+              ...state.messagesByChat,
+              [chatId]: localMessages!,
+            },
+            currentMessages: state.currentChatId === chatId ? localMessages! : state.currentMessages,
+          }));
+        }
+
+        // 然后从服务端加载（如果服务端有数据，会覆盖本地数据）
+        try {
+          const serverMessages = await getChatMessages(chatId);
+          if (serverMessages && serverMessages.length > 0) {
+            set((state: ChatStore) => ({
+              messagesByChat: {
+                ...state.messagesByChat,
+                [chatId]: serverMessages,
+              },
+              currentMessages: state.currentChatId === chatId ? serverMessages : state.currentMessages,
+            }));
+            // 服务端数据加载成功后，更新本地存储
+            await chatLocalStorage.saveChatMessages(chatId, serverMessages);
+          }
+        } catch (error) {
+          // 如果服务端加载失败，但本地有数据，继续使用本地数据
+          if (!localMessages || localMessages.length === 0) {
+            throw error;
+          }
+          console.warn('Failed to load from server, using local data:', error);
+        }
       } catch (error) {
         console.error('Failed to load chat history:', error);
         throw error;
@@ -201,6 +273,11 @@ export const useChatStore = create<ChatStore>((set, get) => {
       set((state: ChatStore) => {
         const messages = state.messagesByChat[targetChatId] || [];
         const newMessages = [...messages, userMessage];
+
+        // 异步保存到本地存储（不阻塞 UI）
+        chatLocalStorage.saveChatMessages(targetChatId, newMessages).catch((error) => {
+          console.error('Failed to save message to local storage:', error);
+        });
 
         return {
           messagesByChat: {
@@ -263,6 +340,7 @@ export const useChatStore = create<ChatStore>((set, get) => {
       set((state: ChatStore) => {
         const newMessagesByChat = { ...state.messagesByChat };
         let updated = false;
+        let updatedChatId: string | null = null;
 
         for (const chatId in newMessagesByChat) {
           const messages = newMessagesByChat[chatId];
@@ -272,11 +350,17 @@ export const useChatStore = create<ChatStore>((set, get) => {
               i === index ? { ...msg, ...updates } : msg
             );
             updated = true;
+            updatedChatId = chatId;
             break;
           }
         }
 
         if (!updated) return state;
+
+        // 同步到本地存储
+        if (updatedChatId) {
+          syncMessagesToLocalStorage(updatedChatId, newMessagesByChat[updatedChatId]);
+        }
 
         const currentChatId = state.currentChatId;
         const newCurrentMessages = currentChatId
@@ -294,6 +378,7 @@ export const useChatStore = create<ChatStore>((set, get) => {
       set((state: ChatStore) => {
         const newMessagesByChat = { ...state.messagesByChat };
         let updated = false;
+        let updatedChatId: string | null = null;
 
         for (const chatId in newMessagesByChat) {
           const messages = newMessagesByChat[chatId];
@@ -319,11 +404,17 @@ export const useChatStore = create<ChatStore>((set, get) => {
                 : msg
             );
             updated = true;
+            updatedChatId = chatId;
             break;
           }
         }
 
         if (!updated) return state;
+
+        // 同步到本地存储
+        if (updatedChatId) {
+          syncMessagesToLocalStorage(updatedChatId, newMessagesByChat[updatedChatId]);
+        }
 
         const currentChatId = state.currentChatId;
         const newCurrentMessages = currentChatId
@@ -410,13 +501,16 @@ export const useChatStore = create<ChatStore>((set, get) => {
                   };
                   updatedMessages[existingMessageIndex] = updatedMessage;
 
-                  set((state: ChatStore) => ({
-                    messagesByChat: {
-                      ...state.messagesByChat,
-                      [chatId]: updatedMessages,
-                    },
-                    currentMessages: state.currentChatId === chatId ? updatedMessages : state.currentMessages,
-                  }));
+                  set((state: ChatStore) => {
+                    syncMessagesToLocalStorage(chatId, updatedMessages);
+                    return {
+                      messagesByChat: {
+                        ...state.messagesByChat,
+                        [chatId]: updatedMessages,
+                      },
+                      currentMessages: state.currentChatId === chatId ? updatedMessages : state.currentMessages,
+                    };
+                  });
                 } else {
                   // 只更新 streamState
                   const updatedMessages = [...messages];
@@ -429,13 +523,16 @@ export const useChatStore = create<ChatStore>((set, get) => {
                   };
                   updatedMessages[existingMessageIndex] = updatedMessage;
 
-                  set((state: ChatStore) => ({
-                    messagesByChat: {
-                      ...state.messagesByChat,
-                      [chatId]: updatedMessages,
-                    },
-                    currentMessages: state.currentChatId === chatId ? updatedMessages : state.currentMessages,
-                  }));
+                  set((state: ChatStore) => {
+                    syncMessagesToLocalStorage(chatId, updatedMessages);
+                    return {
+                      messagesByChat: {
+                        ...state.messagesByChat,
+                        [chatId]: updatedMessages,
+                      },
+                      currentMessages: state.currentChatId === chatId ? updatedMessages : state.currentMessages,
+                    };
+                  });
                 }
               } else {
                 // 流式完成，更新最终状态
@@ -464,28 +561,32 @@ export const useChatStore = create<ChatStore>((set, get) => {
                 };
                 updatedMessages[existingMessageIndex] = updatedMessage;
 
-                set((state: ChatStore) => ({
-                  messagesByChat: {
-                    ...state.messagesByChat,
-                    [chatId]: updatedMessages,
-                  },
-                  currentMessages: state.currentChatId === chatId ? updatedMessages : state.currentMessages,
-                }));
+                set((state: ChatStore) => {
+                  syncMessagesToLocalStorage(chatId, updatedMessages);
+                  return {
+                    messagesByChat: {
+                      ...state.messagesByChat,
+                      [chatId]: updatedMessages,
+                    },
+                    currentMessages: state.currentChatId === chatId ? updatedMessages : state.currentMessages,
+                  };
+                });
               }
             } else {
               // 添加新消息
               const newMessages = [...messages, serverMessage];
 
-              set((state: ChatStore) => ({
-                messagesByChat: {
-                  ...state.messagesByChat,
-                  [chatId]: newMessages,
-                },
-                currentMessages: state.currentChatId === chatId ? newMessages : state.currentMessages,
-                currentMessageId: serverMessage.id,
-              }));
-
-              // 不再保存到本地存储
+              set((state: ChatStore) => {
+                syncMessagesToLocalStorage(chatId, newMessages);
+                return {
+                  messagesByChat: {
+                    ...state.messagesByChat,
+                    [chatId]: newMessages,
+                  },
+                  currentMessages: state.currentChatId === chatId ? newMessages : state.currentMessages,
+                  currentMessageId: serverMessage.id,
+                };
+              });
             }
           } else if (payload.content?.type === 'artifact') {
             // Artifact 占位符
@@ -493,15 +594,16 @@ export const useChatStore = create<ChatStore>((set, get) => {
             const messages = state.messagesByChat[chatId] || [];
             const newMessages = [...messages, serverMessage];
 
-            set((state: ChatStore) => ({
-              messagesByChat: {
-                ...state.messagesByChat,
-                [chatId]: newMessages,
-              },
-              currentMessages: state.currentChatId === chatId ? newMessages : state.currentMessages,
-            }));
-
-            // 不再保存到本地存储
+            set((state: ChatStore) => {
+              syncMessagesToLocalStorage(chatId, newMessages);
+              return {
+                messagesByChat: {
+                  ...state.messagesByChat,
+                  [chatId]: newMessages,
+                },
+                currentMessages: state.currentChatId === chatId ? newMessages : state.currentMessages,
+              };
+            });
           }
         } else if (serverMessage.event === 'display.plan.create') {
           // 计划创建
@@ -509,15 +611,16 @@ export const useChatStore = create<ChatStore>((set, get) => {
           const messages = state.messagesByChat[chatId] || [];
           const newMessages = [...messages, serverMessage];
 
-          set((state: ChatStore) => ({
-            messagesByChat: {
-              ...state.messagesByChat,
-              [chatId]: newMessages,
-            },
-            currentMessages: state.currentChatId === chatId ? newMessages : state.currentMessages,
-          }));
-
-          // 不再保存到本地存储
+          set((state: ChatStore) => {
+            syncMessagesToLocalStorage(chatId, newMessages);
+            return {
+              messagesByChat: {
+                ...state.messagesByChat,
+                [chatId]: newMessages,
+              },
+              currentMessages: state.currentChatId === chatId ? newMessages : state.currentMessages,
+            };
+          });
         } else if (serverMessage.event === 'update.artifact.data') {
           // Artifact 数据更新
           const payload = serverMessage.payload as { artifactId?: string };
@@ -541,27 +644,29 @@ export const useChatStore = create<ChatStore>((set, get) => {
               },
             };
 
-            set((state: ChatStore) => ({
-              messagesByChat: {
-                ...state.messagesByChat,
-                [chatId]: newMessages,
-              },
-              currentMessages: state.currentChatId === chatId ? newMessages : state.currentMessages,
-            }));
-
-            // 不再保存到本地存储
+            set((state: ChatStore) => {
+              syncMessagesToLocalStorage(chatId, newMessages);
+              return {
+                messagesByChat: {
+                  ...state.messagesByChat,
+                  [chatId]: newMessages,
+                },
+                currentMessages: state.currentChatId === chatId ? newMessages : state.currentMessages,
+              };
+            });
           } else {
             // 如果没有找到占位符，直接添加
             const newMessages = [...messages, serverMessage];
-            set((state: ChatStore) => ({
-              messagesByChat: {
-                ...state.messagesByChat,
-                [chatId]: newMessages,
-              },
-              currentMessages: state.currentChatId === chatId ? newMessages : state.currentMessages,
-            }));
-
-            // 不再保存到本地存储
+            set((state: ChatStore) => {
+              syncMessagesToLocalStorage(chatId, newMessages);
+              return {
+                messagesByChat: {
+                  ...state.messagesByChat,
+                  [chatId]: newMessages,
+                },
+                currentMessages: state.currentChatId === chatId ? newMessages : state.currentMessages,
+              };
+            });
           }
         } else if (serverMessage.event === 'update.step.status') {
           // 步骤状态更新（用于更新 plan 中的步骤）
@@ -571,30 +676,32 @@ export const useChatStore = create<ChatStore>((set, get) => {
           // 但需要保存到历史记录中
           const newMessages = [...messages, serverMessage];
 
-          set((state: ChatStore) => ({
-            messagesByChat: {
-              ...state.messagesByChat,
-              [chatId]: newMessages,
-            },
-            currentMessages: state.currentChatId === chatId ? newMessages : state.currentMessages,
-          }));
-
-          // 不再保存到本地存储
+          set((state: ChatStore) => {
+            syncMessagesToLocalStorage(chatId, newMessages);
+            return {
+              messagesByChat: {
+                ...state.messagesByChat,
+                [chatId]: newMessages,
+              },
+              currentMessages: state.currentChatId === chatId ? newMessages : state.currentMessages,
+            };
+          });
         } else if (serverMessage.event === 'system.turn.start' || serverMessage.event === 'system.turn.end') {
           // 会话开始/结束事件
           const chatId = serverMessage.metadata.chatId;
           const messages = state.messagesByChat[chatId] || [];
           const newMessages = [...messages, serverMessage];
 
-          set((state: ChatStore) => ({
-            messagesByChat: {
-              ...state.messagesByChat,
-              [chatId]: newMessages,
-            },
-            currentMessages: state.currentChatId === chatId ? newMessages : state.currentMessages,
-          }));
-
-          // 不再保存到本地存储
+          set((state: ChatStore) => {
+            syncMessagesToLocalStorage(chatId, newMessages);
+            return {
+              messagesByChat: {
+                ...state.messagesByChat,
+                [chatId]: newMessages,
+              },
+              currentMessages: state.currentChatId === chatId ? newMessages : state.currentMessages,
+            };
+          });
         }
       };
 
@@ -694,19 +801,34 @@ export const useChatStore = create<ChatStore>((set, get) => {
         const response: ChatListResponse = await getChatList(projectId, page, pageSize);
 
         // 转换为 Chat 格式
-        const chats: Chat[] = response.data.map((item) => ({
+        const serverChats: Chat[] = response.data.map((item) => ({
           id: String(item.id),
           title: item.title,
           projectId: String(item.projectId),
           updateTimestamp: item.updateTimestamp,
         }));
 
-        // 直接使用服务端数据
-        set({
-          chats: chats,
-          chatListPage: response.page,
-          chatListTotal: response.total,
-          chatListHasMore: response.page * response.pageSize < response.total,
+        // 合并服务端数据和本地新创建的聊天（保留本地新创建的聊天，避免被覆盖）
+        set((state: ChatStore) => {
+          // 找出本地有但服务端没有的聊天（新创建但未同步的）
+          const localOnlyChats = state.chats.filter(
+            (localChat) => 
+              localChat.projectId === projectId && 
+              !serverChats.some((serverChat) => serverChat.id === localChat.id)
+          );
+
+          // 合并：本地新创建的聊天 + 服务端返回的聊天
+          // 按 updateTimestamp 降序排序
+          const mergedChats = [...localOnlyChats, ...serverChats].sort(
+            (a, b) => b.updateTimestamp - a.updateTimestamp
+          );
+
+          return {
+            chats: mergedChats,
+            chatListPage: response.page,
+            chatListTotal: response.total,
+            chatListHasMore: response.page * response.pageSize < response.total,
+          };
         });
       } catch (error) {
         console.error('Failed to load chat list:', error);

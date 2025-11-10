@@ -320,33 +320,115 @@ export const useChatStore = create<ChatStore>((set, get) => {
 
           if (payload.content?.type === 'text' && payload.content.contentId) {
             const contentId = payload.content.contentId;
-            const existingMessage = state.currentMessages.find(
+            const chatId = serverMessage.metadata.chatId;
+            const messages = state.messagesByChat[chatId] || [];
+            
+            // 在所有消息中查找（不仅限于 currentMessages）
+            const existingMessageIndex = messages.findIndex(
               (msg: UnifiedMessage) =>
                 msg.event === 'display.content.append' &&
                 (msg.payload as { content?: { contentId?: string } }).content?.contentId === contentId
             );
 
-            if (existingMessage) {
+            if (existingMessageIndex !== -1) {
               // 更新现有消息
+              const existingMessage = messages[existingMessageIndex];
+              
               if (payload.streamState === 'streaming') {
                 const currentText = (existingMessage.payload as { content?: { text?: string } }).content?.text || '';
                 const newText = payload.content.text || '';
-                if (newText.length > currentText.length) {
-                  get().appendMessageDelta(existingMessage.id, newText.slice(currentText.length));
+                
+                // 处理流式追加：如果 newText 是完整文本（以 currentText 开头），提取增量部分
+                // 否则，假设 newText 是增量文本，直接追加
+                let delta = '';
+                if (newText.startsWith(currentText)) {
+                  // newText 是完整文本，提取增量
+                  delta = newText.slice(currentText.length);
+                } else {
+                  // newText 是增量文本，直接使用
+                  delta = newText;
+                }
+                
+                if (delta) {
+                  // 直接更新消息数组，不依赖 id
+                  const updatedMessages = [...messages];
+                  const updatedMessage = {
+                    ...existingMessage,
+                    payload: {
+                      ...existingMessage.payload,
+                      streamState: payload.streamState,
+                      content: {
+                        ...(existingMessage.payload as { content?: Record<string, unknown> }).content,
+                        text: currentText + delta,
+                      },
+                    },
+                  };
+                  updatedMessages[existingMessageIndex] = updatedMessage;
+
+                  set((state: ChatStore) => ({
+                    messagesByChat: {
+                      ...state.messagesByChat,
+                      [chatId]: updatedMessages,
+                    },
+                    currentMessages: state.currentChatId === chatId ? updatedMessages : state.currentMessages,
+                  }));
+                } else {
+                  // 只更新 streamState
+                  const updatedMessages = [...messages];
+                  const updatedMessage = {
+                    ...existingMessage,
+                    payload: {
+                      ...existingMessage.payload,
+                      streamState: payload.streamState,
+                    },
+                  };
+                  updatedMessages[existingMessageIndex] = updatedMessage;
+
+                  set((state: ChatStore) => ({
+                    messagesByChat: {
+                      ...state.messagesByChat,
+                      [chatId]: updatedMessages,
+                    },
+                    currentMessages: state.currentChatId === chatId ? updatedMessages : state.currentMessages,
+                  }));
                 }
               } else {
-                get().updateMessage(existingMessage.id, {
+                // 流式完成，更新最终状态
+                const currentText = (existingMessage.payload as { content?: { text?: string } }).content?.text || '';
+                const finalText = payload.content.text || '';
+                
+                // 如果最终文本与当前文本不同，更新文本内容
+                let updatedText = finalText;
+                if (finalText !== currentText) {
+                  // 如果 finalText 是完整文本，直接使用；否则追加
+                  updatedText = finalText.startsWith(currentText) ? finalText : currentText + finalText;
+                }
+                
+                const updatedMessages = [...messages];
+                const updatedMessage = {
+                  ...existingMessage,
                   payload: {
                     ...existingMessage.payload,
                     streamState: payload.streamState,
-                    content: payload.content,
+                    content: {
+                      ...(existingMessage.payload as { content?: Record<string, unknown> }).content,
+                      ...payload.content,
+                      text: updatedText,
+                    },
                   },
-                });
+                };
+                updatedMessages[existingMessageIndex] = updatedMessage;
+
+                set((state: ChatStore) => ({
+                  messagesByChat: {
+                    ...state.messagesByChat,
+                    [chatId]: updatedMessages,
+                  },
+                  currentMessages: state.currentChatId === chatId ? updatedMessages : state.currentMessages,
+                }));
               }
             } else {
               // 添加新消息
-              const chatId = serverMessage.metadata.chatId;
-              const messages = state.messagesByChat[chatId] || [];
               const newMessages = [...messages, serverMessage];
 
               set((state: ChatStore) => ({

@@ -40,8 +40,6 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
     initializeChats,
   } = useChatStore();
   const { currentProjectId } = useCanvasStore();
-  console.log('AIAgentPanel currentChatId:', currentChatId);
-  console.log('AIAgentPanel currentMessages:', currentMessages);
 
   const suggestedTasks: SuggestedTask[] = [
     {

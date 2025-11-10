@@ -45,6 +45,7 @@ interface ChatStore {
     videoList?: string[],
     documentList?: string[]
   ) => Promise<void>;
+  sendCancelCommand: (chatId?: string) => void;
   updateMessage: (messageId: string, updates: Partial<UnifiedMessage>) => void;
   appendMessageDelta: (messageId: string, delta: string) => void;
   connectWebSocket: () => void;
@@ -228,6 +229,31 @@ export const useChatStore = create<ChatStore>((set, get) => {
       // 通过 WebSocket 发送消息
       const wsMessage: WebSocketClientMessage = {
         ...userMessage,
+        source: 'client',
+      };
+      get().sendWebSocketMessage(wsMessage);
+    },
+
+    sendCancelCommand: (chatId?: string) => {
+      const state = get();
+      const projectId = useCanvasStore.getState().currentProjectId;
+      const targetChatId = chatId || state.currentChatId;
+      
+      if (!targetChatId) {
+        console.warn('No chat ID available for cancel command');
+        return;
+      }
+
+      // 创建取消命令消息
+      const cancelMessage = chatMessageService.createUserCommandMessage(
+        'cancel',
+        targetChatId,
+        projectId
+      );
+
+      // 通过 WebSocket 发送消息
+      const wsMessage: WebSocketClientMessage = {
+        ...cancelMessage,
         source: 'client',
       };
       get().sendWebSocketMessage(wsMessage);

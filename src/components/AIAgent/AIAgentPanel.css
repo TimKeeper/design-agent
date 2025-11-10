@@ -736,6 +736,36 @@
   fill: white;
 }
 
+.agent-cancel-btn {
+  height: 28px;
+  min-width: 28px;
+  border-radius: 8px;
+  background: #ef4444;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+  padding: 0;
+}
+
+.agent-cancel-btn:hover {
+  background: #dc2626;
+}
+
+.agent-cancel-btn:active {
+  background: #b91c1c;
+}
+
+.agent-cancel-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.agent-cancel-btn svg path {
+  fill: white;
+}
 
 /* 附件预览区域 */
 .agent-attached-files {

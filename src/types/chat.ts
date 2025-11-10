@@ -15,6 +15,8 @@ export type ServerEvent =
   | "system.turn.start"
   | "system.turn.end";
 
+export type UserCommandExecuteType = 'cancel' | 'retry' | 'stop';
+
 // Payload 类型定义
 export interface UserMessageSendPayload {
   content: {
@@ -23,6 +25,11 @@ export interface UserMessageSendPayload {
     videoList?: string[];
     documentList?: string[];
   };
+}
+
+export interface UserCommandExecutePlayload {
+  command: UserCommandExecuteType;
+  params?: Record<string, unknown>;
 }
 
 export interface DisplayContentAppendTextPayload {
@@ -81,6 +88,7 @@ export type MessagePayload =
   | DisplayPlanCreatePayload
   | UpdateStepStatusPayload
   | UpdateArtifactDataPayload
+  | UserCommandExecutePlayload
   | Record<string, unknown>;
 
 // 统一消息结构，兼容 history 和实时消息

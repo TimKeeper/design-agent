@@ -46,11 +46,13 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
     currentMessages,
     currentChatId,
     sendMessage,
+    sendCancelCommand,
     createChat,
     connectWebSocket,
     disconnectWebSocket,
     loadChatHistory,
     initializeChats,
+    wsState,
   } = useChatStore();
   const { currentProjectId } = useCanvasStore();
 
@@ -122,6 +124,42 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
   // 从 store 获取 UnifiedMessage[] 格式的消息
   const unifiedMessages: UnifiedMessage[] = currentMessages || [];
   const renderableMessages = mergeMessages(unifiedMessages);
+
+  // 判断消息处理状态：检查最新的 session 是否收到 system.turn.end
+  const isProcessing = (): boolean => {
+    // 如果 WebSocket 未连接或出错，认为不在处理中
+    if (!wsState.connected || wsState.error) {
+      return false;
+    }
+
+    // 查找最新的 session
+    // 从后往前查找最后一个 system.turn.start 和 system.turn.end
+    let lastTurnStartIndex = -1;
+    let lastTurnEndIndex = -1;
+
+    for (let i = unifiedMessages.length - 1; i >= 0; i--) {
+      const msg = unifiedMessages[i];
+      if (msg.event === 'system.turn.end' && lastTurnEndIndex === -1) {
+        lastTurnEndIndex = i;
+      }
+      if (msg.event === 'system.turn.start' && lastTurnStartIndex === -1) {
+        lastTurnStartIndex = i;
+        break; // 找到最新的 turn.start 后停止
+      }
+    }
+
+    // 如果有 turn.start 但没有对应的 turn.end，说明正在处理中
+    if (lastTurnStartIndex !== -1) {
+      // 如果 turn.end 在 turn.start 之前或不存在，说明正在处理中
+      if (lastTurnEndIndex === -1 || lastTurnEndIndex < lastTurnStartIndex) {
+        return true;
+      }
+    }
+
+    return false;
+  };
+
+  const processing = isProcessing();
 
   // 获取聊天标题：第一条用户消息的文本
   const getChatTitle = (): string => {
@@ -295,6 +333,11 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
     if (inputRef.current) {
       inputRef.current.textContent = task.description;
     }
+  };
+
+  // 处理取消命令
+  const handleCancel = () => {
+    sendCancelCommand(currentChatId || undefined);
   };
 
   return (
@@ -804,16 +847,28 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
                           </svg>
                           <span>思考模式</span>
                         </button> */}
-                        <button 
-                          className="agent-send-btn"
-                          onClick={handleGenerate}
-                          disabled={!prompt.trim() && attachedFiles.length === 0}
-                          title="发送"
-                        >
-                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24">
-                            <path fill="#000" d="M11.293 3.293a1 1 0 0 1 1.414 0l8 8a1 1 0 0 1-1.414 1.414L13 6.414V20a1 1 0 1 1-2 0V6.414l-6.293 6.293a1 1 0 0 1-1.414-1.414z"/>
-                          </svg>
-                        </button>
+                        {processing ? (
+                          <button 
+                            className="agent-cancel-btn"
+                            onClick={handleCancel}
+                            title="取消"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24">
+                              <path fill="#fff" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11H7v-2h10v2z"/>
+                            </svg>
+                          </button>
+                        ) : (
+                          <button 
+                            className="agent-send-btn"
+                            onClick={handleGenerate}
+                            disabled={!prompt.trim() && attachedFiles.length === 0}
+                            title="发送"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24">
+                              <path fill="#000" d="M11.293 3.293a1 1 0 0 1 1.414 0l8 8a1 1 0 0 1-1.414 1.414L13 6.414V20a1 1 0 1 1-2 0V6.414l-6.293 6.293a1 1 0 0 1-1.414-1.414z"/>
+                            </svg>
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>

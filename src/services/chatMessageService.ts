@@ -1,4 +1,4 @@
-import { UnifiedMessage, UserMessageSendPayload } from '../types/chat';
+import { UnifiedMessage, UserMessageSendPayload, UserCommandExecutePlayload } from '../types/chat';
 
 class ChatMessageService {
   generateUUID(): string {
@@ -42,6 +42,37 @@ class ChatMessageService {
       },
       source: 'client',
       event: 'user.message.send',
+      payload,
+    };
+  }
+
+  /**
+   * 创建用户命令执行消息
+   */
+  createUserCommandMessage(
+    command: 'cancel' | 'retry' | 'stop',
+    chatId: string,
+    projectId: string,
+    params?: Record<string, unknown>
+  ): UnifiedMessage {
+    const payload: UserCommandExecutePlayload = {
+      command,
+      params,
+    };
+
+    return {
+      id: this.generateUUID(),
+      timestamp: Date.now(),
+      metadata: {
+        chatId,
+        projectId,
+        branchId: null,
+        actionId: null,
+        stepId: null,
+        version: 1,
+      },
+      source: 'client',
+      event: 'user.command.execute',
       payload,
     };
   }

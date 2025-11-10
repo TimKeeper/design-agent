@@ -20,9 +20,6 @@ const TextContent: React.FC<TextContentProps> = ({ text, streamState = 'complete
       >
         {text}
       </ReactMarkdown>
-      {streamState === 'streaming' && (
-        <span className="streaming-cursor">▊</span>
-      )}
     </div>
   );
 };

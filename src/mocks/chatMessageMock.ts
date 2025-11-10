@@ -4,6 +4,21 @@ import { UnifiedMessage } from '../types/chat';
 export const chatHistoryMock1: UnifiedMessage[] = [
   {
     id: "chat-001",
+    timestamp: Date.now() - 3610000, // 1小时前
+    metadata: {
+      chatId: "chat-001",
+      projectId: "project-001",
+      branchId: null,
+      actionId: null,
+      stepId: null,
+      version: 1,
+    },
+    source: "client",
+    event: "system.turn.start",
+    payload: {},
+  },
+  {
+    id: "chat-001",
     timestamp: Date.now() - 3600000, // 1小时前
     metadata: {
       chatId: "chat-001",
@@ -304,6 +319,21 @@ export const chatHistoryMock1: UnifiedMessage[] = [
         text: "我已经完成了产品分析和竞品分析，并为您生成了详细的产品分析报告。接下来我将继续制作创意简报和分镜脚本。",
       },
     },
+  },
+  {
+    id: "msg-013",
+    timestamp: Date.now() - 3481000,
+    metadata: {
+      chatId: "chat-001",
+      projectId: "project-001",
+      branchId: "job-123",
+      actionId: "action-001",
+      stepId: null,
+      version: 1,
+    },
+    source: "server",
+    event: "system.turn.end",
+    payload: {},
   },
 ];
 

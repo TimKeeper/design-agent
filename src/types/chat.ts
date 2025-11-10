@@ -11,7 +11,9 @@ export type ServerEvent =
   | "update.artifact.data"
   | "control.interaction.request"
   | "control.system.error"
-  | "control.session.end";
+  | "control.session.end"
+  | "system.turn.start"
+  | "system.turn.end";
 
 // Payload 类型定义
 export interface UserMessageSendPayload {

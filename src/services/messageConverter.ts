@@ -135,6 +135,22 @@ export function convertToRenderableMessage(message: UnifiedMessage): RenderableM
         renderType: 'system',
       };
     }
+    
+    // 会话开始事件
+    if (event === 'system.turn.start') {
+      return {
+        ...message,
+        renderType: 'system',
+      };
+    }
+    
+    // 会话结束事件
+    if (event === 'system.turn.end') {
+      return {
+        ...message,
+        renderType: 'system',
+      };
+    }
   }
   
   // 默认系统消息
@@ -201,8 +217,12 @@ export function mergeMessages(messages: UnifiedMessage[]): RenderableMessage[] {
       planMap.set(renderable.content.jobId, renderable);
     }
     
-    // 其他消息直接添加
-    if (renderable.renderType !== 'system' || msg.event === 'control.system.error') {
+    // system.turn.start 和 system.turn.end 需要保留，用于判断会话状态
+    // 其他系统消息不显示（除了错误消息）
+    if (renderable.renderType !== 'system' || 
+        msg.event === 'control.system.error' ||
+        msg.event === 'system.turn.start' ||
+        msg.event === 'system.turn.end') {
       renderableMessages.push(renderable);
     }
   }

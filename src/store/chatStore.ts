@@ -390,6 +390,7 @@ export const useChatStore = create<ChatStore>((set, get) => {
             currentMessages: state.currentChatId === chatId ? newMessages : state.currentMessages,
           }));
 
+          // 不再保存到本地存储
         } else if (serverMessage.event === 'update.artifact.data') {
           // Artifact 数据更新
           const payload = serverMessage.payload as { artifactId?: string };
@@ -450,6 +451,23 @@ export const useChatStore = create<ChatStore>((set, get) => {
             },
             currentMessages: state.currentChatId === chatId ? newMessages : state.currentMessages,
           }));
+
+          // 不再保存到本地存储
+        } else if (serverMessage.event === 'system.turn.start' || serverMessage.event === 'system.turn.end') {
+          // 会话开始/结束事件
+          const chatId = serverMessage.metadata.chatId;
+          const messages = state.messagesByChat[chatId] || [];
+          const newMessages = [...messages, serverMessage];
+
+          set((state: ChatStore) => ({
+            messagesByChat: {
+              ...state.messagesByChat,
+              [chatId]: newMessages,
+            },
+            currentMessages: state.currentChatId === chatId ? newMessages : state.currentMessages,
+          }));
+
+          // 不再保存到本地存储
         }
       };
 

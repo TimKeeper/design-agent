@@ -97,8 +97,7 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
     }
   }, [currentChatId, loadChatHistory]);
 
-  // TODO: 从 store 获取 UnifiedMessage[] 格式的消息
-  // 目前使用 mock 数据演示
+  // 从 store 获取 UnifiedMessage[] 格式的消息
   const unifiedMessages: UnifiedMessage[] = currentMessages || [];
   const renderableMessages = mergeMessages(unifiedMessages);
 
@@ -275,33 +274,81 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
                       <div className="flex-1"></div>
                       <div className="agent-chat-messages-wrapper">
                         {(() => {
-                          // 按 source 字段分组，每个 source=client 时开始一个新的 session
-                          const sessions: Array<{ userMessage: RenderableMessage | null; agentMessages: RenderableMessage[] }> = [];
-                          let currentSession: { userMessage: RenderableMessage | null; agentMessages: RenderableMessage[] } | null = null;
+                          // 使用 system.turn.start 和 system.turn.end 来标记 session
+                          const sessions: Array<{ 
+                            userMessage: RenderableMessage | null; 
+                            agentMessages: RenderableMessage[];
+                            isCompleted: boolean;
+                            isActive: boolean;
+                          }> = [];
+                          let currentSession: { 
+                            userMessage: RenderableMessage | null; 
+                            agentMessages: RenderableMessage[];
+                            isCompleted: boolean;
+                            isActive: boolean;
+                          } | null = null;
 
                           renderableMessages.forEach((message) => {
-                            if (message.source === 'client') {
-                              // 开始新的 session
+                            // 会话开始事件
+                            if (message.event === 'system.turn.start') {
+                              // 如果有未完成的 session，先保存
                               if (currentSession) {
                                 sessions.push(currentSession);
                               }
-                              currentSession = {
-                                userMessage: message.renderType === 'user' ? message : null,
-                                agentMessages: [],
-                              };
-                            } else if (message.source === 'server' && currentSession) {
-                              // 添加到当前 session 的 agent 消息
-                              currentSession.agentMessages.push(message);
-                            } else if (message.source === 'server' && !currentSession) {
-                              // 如果没有用户消息，创建一个空的 session
+                              // 开始新的 session
                               currentSession = {
                                 userMessage: null,
-                                agentMessages: [message],
+                                agentMessages: [],
+                                isCompleted: false,
+                                isActive: true,
                               };
+                              return;
+                            }
+
+                            // 会话结束事件
+                            if (message.event === 'system.turn.end') {
+                              if (currentSession) {
+                                currentSession.isCompleted = true;
+                                currentSession.isActive = false;
+                                sessions.push(currentSession);
+                                currentSession = null;
+                              }
+                              return;
+                            }
+
+                            // 用户消息
+                            if (message.source === 'client' && message.renderType === 'user') {
+                              // 如果没有当前 session，创建一个（兼容旧数据）
+                              if (!currentSession) {
+                                currentSession = {
+                                  userMessage: message,
+                                  agentMessages: [],
+                                  isCompleted: false,
+                                  isActive: true,
+                                };
+                              } else {
+                                currentSession.userMessage = message;
+                              }
+                              return;
+                            }
+
+                            // Agent 消息
+                            if (message.source === 'server' && message.renderType !== 'system') {
+                              // 如果没有当前 session，创建一个（兼容旧数据）
+                              if (!currentSession) {
+                                currentSession = {
+                                  userMessage: null,
+                                  agentMessages: [],
+                                  isCompleted: false,
+                                  isActive: true,
+                                };
+                              }
+                              currentSession.agentMessages.push(message);
+                              return;
                             }
                           });
 
-                          // 添加最后一个 session
+                          // 添加最后一个 session（如果存在且未完成）
                           if (currentSession) {
                             sessions.push(currentSession);
                           }
@@ -405,42 +452,61 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
                                 )}
 
                                 {/* Agent 任务完成标记 */}
-                                {session.agentMessages.length > 0 && (() => {
-                                  // 判断 session 是否完成：所有 agent 消息都已完成（暂时简化处理）
-                                  const isCompleted = session.agentMessages.every(msg => 
-                                    msg.content?.streamState === 'completed' || !msg.content?.streamState
-                                  );
-                                  
-                                  if (isCompleted) {
-                                    return (
-                                      <div className="agent-chat-completed flex h-11 w-fit items-center" data-testid="agent-task-completed">
-                                        <div 
-                                          title="" 
-                                          role="button" 
-                                          aria-label="animation" 
-                                          tabIndex={0} 
-                                          style={{
-                                            width: '30px',
-                                            height: '30px',
-                                            overflow: 'hidden',
-                                            margin: '0px 0px 0px -6px',
-                                            outline: 'none',
-                                            pointerEvents: 'none',
-                                          }}
-                                        >
-                                          {/* 简化的完成图标 */}
-                                          <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30">
-                                            <circle cx="15" cy="15" r="13" fill="#22c55e" opacity="0.2"/>
-                                            <circle cx="15" cy="15" r="10" fill="#22c55e"/>
-                                            <path d="M10 15l3 3 7-7" stroke="white" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
-                                          </svg>
-                                        </div>
-                                        <span className="font-[Poppins] text-sm font-medium text-[#2F3640]">Lovart 已完成当前任务</span>
-                                      </div>
-                                    );
-                                  }
-                                  return null;
-                                })()}
+                                {session.agentMessages.length > 0 && session.isCompleted && (
+                                  <div className="agent-chat-completed flex h-11 w-fit items-center" data-testid="agent-task-completed">
+                                    <div 
+                                      title="" 
+                                      role="button" 
+                                      aria-label="animation" 
+                                      tabIndex={0} 
+                                      style={{
+                                        width: '30px',
+                                        height: '30px',
+                                        overflow: 'hidden',
+                                        margin: '0px 0px 0px -6px',
+                                        outline: 'none',
+                                        pointerEvents: 'none',
+                                      }}
+                                    >
+                                      {/* 简化的完成图标 */}
+                                      <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30">
+                                        <circle cx="15" cy="15" r="13" fill="#22c55e" opacity="0.2"/>
+                                        <circle cx="15" cy="15" r="10" fill="#22c55e"/>
+                                        <path d="M10 15l3 3 7-7" stroke="white" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+                                      </svg>
+                                    </div>
+                                    <span className="font-[Poppins] text-sm font-medium text-[#2F3640]">Lovart 已完成当前任务</span>
+                                  </div>
+                                )}
+                                
+                                {/* Agent 任务进行中标记 */}
+                                {session.agentMessages.length > 0 && session.isActive && !session.isCompleted && (
+                                  <div className="agent-chat-processing flex h-11 w-fit items-center" data-testid="agent-task-processing">
+                                    <div 
+                                      title="" 
+                                      role="button" 
+                                      aria-label="animation" 
+                                      tabIndex={0} 
+                                      style={{
+                                        width: '30px',
+                                        height: '30px',
+                                        overflow: 'hidden',
+                                        margin: '0px 0px 0px -6px',
+                                        outline: 'none',
+                                        pointerEvents: 'none',
+                                      }}
+                                    >
+                                      {/* 加载动画图标 */}
+                                      <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30">
+                                        <circle cx="15" cy="15" r="13" fill="#3b82f6" opacity="0.2"/>
+                                        <circle cx="15" cy="15" r="10" fill="none" stroke="#3b82f6" strokeWidth="2" strokeDasharray="20" strokeDashoffset="10">
+                                          <animate attributeName="stroke-dashoffset" values="20;0;20" dur="1.5s" repeatCount="indefinite"/>
+                                        </circle>
+                                      </svg>
+                                    </div>
+                                    <span className="font-[Poppins] text-sm font-medium text-[#2F3640]">Lovart 正在处理中...</span>
+                                  </div>
+                                )}
                               </div>
                             );
                           });

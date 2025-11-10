@@ -99,6 +99,26 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
   const unifiedMessages: UnifiedMessage[] = currentMessages || [];
   const renderableMessages = mergeMessages(unifiedMessages);
 
+  // 获取聊天标题：第一条用户消息的文本
+  const getChatTitle = (): string => {
+    // 查找第一条用户消息
+    const firstUserMessage = unifiedMessages.find(
+      (msg) => msg.source === 'client' && msg.event === 'user.message.send'
+    );
+
+    if (firstUserMessage) {
+      const payload = firstUserMessage.payload as { content?: { text?: string } };
+      const text = payload.content?.text || '';
+      // 如果文本过长，截取前50个字符并添加省略号
+      return text.length > 50 ? text.substring(0, 50) + '...' : text;
+    }
+
+    // 如果没有用户消息，显示"新对话"
+    return '新对话';
+  };
+
+  const chatTitle = getChatTitle();
+
   useEffect(() => {
     if (chatEndRef.current) {
       chatEndRef.current.scrollIntoView({ behavior: 'smooth' });
@@ -167,9 +187,9 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
                 {/* 头部菜单 */}
                 <div id="agent-chat-title" className="agent-chat-title">
                   <div className="agent-chat-title-content">
-                    {currentChatId && currentMessages.length > 0 && (
+                    {currentChatId && (
                       <div className="agent-chat-title-text">
-                        <p>{currentMessages[0]?.content?.text || '新对话'}</p>
+                        <p title={chatTitle}>{chatTitle}</p>
                       </div>
                     )}
                   </div>

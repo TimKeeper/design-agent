@@ -1,10 +1,11 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Popover } from 'antd';
 import { useChatStore } from '../../store/chatStore';
 import { useCanvasStore } from '../../store/canvasStore';
 import { UnifiedMessage } from '../../types/chat';
 import { mergeMessages, RenderableMessage } from '../../services/messageConverter';
 import { uploadFile } from '../../services/api';
+import { chatLocalStorage } from '../../services/chatLocalStorage';
 import ChatHistoryPopup from './ChatHistoryPopup';
 import TextContent from './TextContent';
 import PlanContent from './PlanContent';
@@ -46,6 +47,8 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
   const {
     currentMessages,
     currentChatId,
+    chats,
+    messagesByChat,
     sendMessage,
     sendCancelCommand,
     createChat,
@@ -342,11 +345,52 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
     sendCancelCommand(currentChatId || undefined);
   };
 
+  // 检查是否存在新对话（标题为"新对话"且没有消息）
+  const findNewChat = useCallback(async (): Promise<string | null> => {
+    // 先检查内存中的消息
+    const newChat = chats.find((chat) => {
+      if (chat.projectId !== currentProjectId) return false;
+      if (chat.title !== '新对话') return false;
+      const messages = messagesByChat[chat.id] || [];
+      return messages.length === 0;
+    });
+
+    if (newChat) {
+      // 如果内存中没有消息，再检查本地存储
+      const messages = messagesByChat[newChat.id] || [];
+      if (messages.length === 0) {
+        try {
+          const localMessages = await chatLocalStorage.getChatMessages(newChat.id);
+          // 如果本地存储也没有消息，说明是新对话
+          if (!localMessages || localMessages.length === 0) {
+            return newChat.id;
+          }
+        } catch (error) {
+          // 如果读取失败，认为没有消息
+          return newChat.id;
+        }
+      }
+      // 如果内存中有消息，说明不是新对话
+      return null;
+    }
+
+    return null;
+  }, [chats, messagesByChat, currentProjectId]);
+
   // 处理新聊天
-  const handleNewChat = () => {
-    // 创建新聊天并切换到新聊天
-    const newChatId = createChat(currentProjectId);
-    switchChat(newChatId);
+  const handleNewChat = async () => {
+    // 先检查是否已存在新对话
+    const existingNewChatId = await findNewChat();
+    
+    if (existingNewChatId) {
+      // 如果已存在新对话，切换到它
+      await switchChat(existingNewChatId);
+      await loadChatHistory(existingNewChatId);
+    } else {
+      // 如果不存在新对话，创建新对话
+      const newChatId = createChat(currentProjectId);
+      await switchChat(newChatId);
+    }
     
     // 清空输入框和附件
     setPrompt('');
@@ -355,6 +399,18 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
       inputRef.current.textContent = '';
     }
   };
+
+  // 判断新对话按钮是否应该被禁用
+  const [isNewChatDisabled, setIsNewChatDisabled] = useState(false);
+
+  useEffect(() => {
+    const checkNewChat = async () => {
+      const newChatId = await findNewChat();
+      // 如果存在新对话且当前就在新对话中，禁用按钮
+      setIsNewChatDisabled(newChatId !== null && currentChatId === newChatId);
+    };
+    checkNewChat();
+  }, [findNewChat, currentChatId]);
 
   return (
     <>
@@ -390,6 +446,7 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
                       className="agent-header-btn" 
                       title="新聊天" 
                       onClick={handleNewChat}
+                      disabled={isNewChatDisabled}
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24">
                         <path fill="#000" d="M11.652 1c6.076 0 11 4.925 11 11s-4.925 11-11 11a10.95 10.95 0 0 1-5.302-1.362l-4.096.984a1 1 0 0 1-1.206-1.206l.981-4.087A10.95 10.95 0 0 1 .652 12c0-6.075 4.925-11 11-11m0 1.8a9.2 9.2 0 0 0-8.048 13.656l.34.612-.841 3.498 3.504-.841.612.336A9.2 9.2 0 1 0 11.653 2.8m.496 4.2c.22 0 .4.18.4.4v3.7h3.704c.22 0 .4.18.4.4v1a.4.4 0 0 1-.4.4h-3.704v3.7a.4.4 0 0 1-.4.4h-1a.4.4 0 0 1-.4-.4v-3.7H7.052a.4.4 0 0 1-.4-.4v-1c0-.22.179-.4.4-.4h3.694V7.4c0-.22.18-.4.4-.4z"/>

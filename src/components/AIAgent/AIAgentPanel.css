@@ -176,23 +176,13 @@
   padding-left: 16px;
   padding-right: 16px;
   scroll-behavior: smooth;
+  /* 隐藏滚动条 */
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
 }
 
 .agent-chat-sessions::-webkit-scrollbar {
-  width: 6px;
-}
-
-.agent-chat-sessions::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.agent-chat-sessions::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.1);
-  border-radius: 3px;
-}
-
-.agent-chat-sessions::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.2);
+  display: none; /* Chrome, Safari, Opera */
 }
 
 .flex-1 {

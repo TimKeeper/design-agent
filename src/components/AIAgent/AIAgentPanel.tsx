@@ -674,7 +674,7 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
                                 )}
                                 
                                 {/* Agent 任务进行中标记 */}
-                                {session.agentMessages.length > 0 && session.isActive && !session.isCompleted && (
+                                {session.agentMessages.length > 0 && session.isActive && !session.isCompleted && processing && (
                                   <div className="agent-chat-processing flex h-11 w-fit items-center" data-testid="agent-task-processing">
                                     <div 
                                       title="" 

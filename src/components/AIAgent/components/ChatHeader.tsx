@@ -60,7 +60,6 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
           placement="bottomRight"
           overlayClassName="chat-history-popover"
           getPopupContainer={() => historyButtonRef.current?.parentElement || document.body}
-          destroyOnClose
         >
           <button
             ref={historyButtonRef}

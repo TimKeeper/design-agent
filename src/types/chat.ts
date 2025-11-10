@@ -93,6 +93,7 @@ export interface UnifiedMessage {
     actionId: string | null;
     stepId: string | null;
     version: number;
+    threadId?: string | null;
   };
   source: "server" | "client";
   event: string;

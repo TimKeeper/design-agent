@@ -15,11 +15,17 @@ class ChatMessageService {
   createUserMessage(
     text: string,
     chatId: string,
-    projectId: string
+    projectId: string,
+    imageList?: string[],
+    videoList?: string[],
+    documentList?: string[]
   ): UnifiedMessage {
     const payload: UserMessageSendPayload = {
       content: {
         text,
+        imageList,
+        videoList,
+        documentList,
       },
     };
 

@@ -38,7 +38,13 @@ interface ChatStore {
   switchChat: (chatId: string) => void;
   deleteChat: (chatId: string, projectId: string) => Promise<void>;
   loadChatHistory: (chatId: string) => Promise<void>;
-  sendMessage: (text: string, chatId?: string) => Promise<void>;
+  sendMessage: (
+    text: string, 
+    chatId?: string,
+    imageList?: string[],
+    videoList?: string[],
+    documentList?: string[]
+  ) => Promise<void>;
   updateMessage: (messageId: string, updates: Partial<UnifiedMessage>) => void;
   appendMessageDelta: (messageId: string, delta: string) => void;
   connectWebSocket: () => void;
@@ -169,13 +175,26 @@ export const useChatStore = create<ChatStore>((set, get) => {
       }
     },
 
-    sendMessage: async (text: string, chatId?: string) => {
+    sendMessage: async (
+      text: string, 
+      chatId?: string,
+      imageList?: string[],
+      videoList?: string[],
+      documentList?: string[]
+    ) => {
       const state = get();
       const projectId = useCanvasStore.getState().currentProjectId;
       const targetChatId = chatId || state.currentChatId || get().createChat(projectId);
 
       // 创建用户消息
-      const userMessage = chatMessageService.createUserMessage(text, targetChatId, projectId);
+      const userMessage = chatMessageService.createUserMessage(
+        text, 
+        targetChatId, 
+        projectId,
+        imageList,
+        videoList,
+        documentList
+      );
 
       // 立即添加到状态
       set((state: ChatStore) => {

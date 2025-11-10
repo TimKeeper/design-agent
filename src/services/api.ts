@@ -193,3 +193,66 @@ export const deleteChat = async (chatId: string, projectId: string): Promise<voi
   }
 };
 
+/**
+ * 上传文件到对象存储
+ */
+export const uploadFile = async (file: File, type: 'image' | 'video' | 'document'): Promise<string> => {
+  if (USE_MOCK) {
+    // 使用 mock API
+    const { mockUploadImage, mockUploadVideo } = await import('./mockApi');
+    if (type === 'image') {
+      return mockUploadImage(file);
+    } else if (type === 'video') {
+      return mockUploadVideo(file);
+    } else {
+      // 文档类型也使用类似的 mock 逻辑
+      return new Promise((resolve) => {
+        setTimeout(() => {
+          const fileExtension = file.name.split('.').pop() || 'pdf';
+          const mockUrl = `https://mock-storage.example.com/documents/${Date.now()}-${Math.random().toString(36).substr(2, 9)}.${fileExtension}`;
+          resolve(mockUrl);
+        }, 500);
+      });
+    }
+  }
+
+  try {
+    // 创建 FormData
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('type', type);
+
+    // 使用 httpClient 上传文件，需要特殊处理 multipart/form-data
+    const baseURL = (import.meta as unknown as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL || '';
+    const fullUrl = baseURL + '/api/upload/file';
+    
+    const token = localStorage.getItem('auth_token') || sessionStorage.getItem('auth_token');
+    const headers: HeadersInit = {
+      'Accept-Language': localStorage.getItem('language') || navigator.language || 'zh-CN',
+    };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const response = await fetch(fullUrl, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+
+    if (!response.ok) {
+      throw new Error(`Upload failed: ${response.statusText}`);
+    }
+
+    const result = await response.json();
+    if (result.code !== 0) {
+      throw new Error(result.msg || 'Upload failed');
+    }
+
+    return result.data.url || result.data;
+  } catch (error) {
+    console.error('Failed to upload file:', error);
+    throw error;
+  }
+};
+

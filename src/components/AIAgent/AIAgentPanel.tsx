@@ -3,6 +3,7 @@ import { useChatStore } from '../../store/chatStore';
 import { useCanvasStore } from '../../store/canvasStore';
 import { UnifiedMessage } from '../../types/chat';
 import { mergeMessages, RenderableMessage } from '../../services/messageConverter';
+import { uploadFile } from '../../services/api';
 import ChatHistoryPopup from './ChatHistoryPopup';
 import TextContent from './TextContent';
 import PlanContent from './PlanContent';
@@ -21,13 +22,25 @@ interface SuggestedTask {
   images: string[];
 }
 
+interface AttachedFile {
+  id: string;
+  file: File;
+  url?: string; // 上传后的URL
+  type: 'image' | 'video' | 'document';
+  preview?: string; // 预览URL（base64或blob）
+  uploading?: boolean;
+  error?: string;
+}
+
 const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
   const [prompt, setPrompt] = useState('');
   const [isHistoryPopupOpen, setIsHistoryPopupOpen] = useState(false);
+  const [attachedFiles, setAttachedFiles] = useState<AttachedFile[]>([]);
   const historyButtonRef = useRef<HTMLButtonElement>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const {
     currentMessages,
@@ -95,6 +108,17 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
     }
   }, [currentChatId, loadChatHistory]);
 
+  // 清理预览URL
+  useEffect(() => {
+    return () => {
+      attachedFiles.forEach((f) => {
+        if (f.preview) {
+          URL.revokeObjectURL(f.preview);
+        }
+      });
+    };
+  }, [attachedFiles]);
+
   // 从 store 获取 UnifiedMessage[] 格式的消息
   const unifiedMessages: UnifiedMessage[] = currentMessages || [];
   const renderableMessages = mergeMessages(unifiedMessages);
@@ -138,20 +162,129 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
     }
   };
 
+  // 处理文件选择
+  const handleFileSelect = () => {
+    fileInputRef.current?.click();
+  };
+
+  // 处理文件上传
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    // 验证文件大小和类型
+    const maxSize = 50 * 1024 * 1024; // 50MB
+    const validFiles: File[] = [];
+    
+    Array.from(files).forEach((file) => {
+      if (file.size > maxSize) {
+        alert(`文件 ${file.name} 超过 50MB 大小限制`);
+        return;
+      }
+      validFiles.push(file);
+    });
+
+    if (validFiles.length === 0) return;
+
+    const newFiles: AttachedFile[] = validFiles.map((file) => {
+      const id = `file-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      let type: 'image' | 'video' | 'document' = 'document';
+      let preview: string | undefined;
+
+      if (file.type.startsWith('image/')) {
+        type = 'image';
+        preview = URL.createObjectURL(file);
+      } else if (file.type.startsWith('video/')) {
+        type = 'video';
+        preview = URL.createObjectURL(file);
+      }
+
+      return {
+        id,
+        file,
+        type,
+        preview,
+        uploading: true,
+      };
+    });
+
+    setAttachedFiles((prev) => [...prev, ...newFiles]);
+
+    // 并行上传文件
+    const uploadPromises = newFiles.map(async (fileItem) => {
+      try {
+        const url = await uploadFile(fileItem.file, fileItem.type);
+        setAttachedFiles((prev) =>
+          prev.map((f) =>
+            f.id === fileItem.id
+              ? { ...f, url, uploading: false }
+              : f
+          )
+        );
+      } catch (error) {
+        console.error('Failed to upload file:', error);
+        setAttachedFiles((prev) =>
+          prev.map((f) =>
+            f.id === fileItem.id
+              ? { ...f, uploading: false, error: '上传失败' }
+              : f
+          )
+        );
+      }
+    });
+
+    await Promise.all(uploadPromises);
+
+    // 清空文件输入，允许重复选择同一文件
+    e.target.value = '';
+  };
+
+  // 删除附件
+  const handleRemoveFile = (fileId: string) => {
+    setAttachedFiles((prev) => {
+      const file = prev.find((f) => f.id === fileId);
+      if (file?.preview) {
+        URL.revokeObjectURL(file.preview);
+      }
+      return prev.filter((f) => f.id !== fileId);
+    });
+  };
+
   const handleGenerate = async () => {
-    if (!prompt.trim()) return;
+    // 如果没有文本且没有附件，不发送
+    if (!prompt.trim() && attachedFiles.length === 0) return;
+
+    // 检查是否所有文件都已上传完成
+    const uploadingFiles = attachedFiles.filter((f) => f.uploading);
+    if (uploadingFiles.length > 0) {
+      // 可以显示提示或等待上传完成
+      console.warn('Please wait for files to finish uploading');
+      return;
+    }
 
     const userMessage = prompt.trim();
+    const imageList = attachedFiles.filter((f) => f.type === 'image' && f.url).map((f) => f.url!);
+    const videoList = attachedFiles.filter((f) => f.type === 'video' && f.url).map((f) => f.url!);
+    const documentList = attachedFiles.filter((f) => f.type === 'document' && f.url).map((f) => f.url!);
+
     setPrompt('');
+    setAttachedFiles([]);
     if (inputRef.current) {
       inputRef.current.textContent = '';
     }
+
+    // 清理预览URL
+    attachedFiles.forEach((f) => {
+      if (f.preview) {
+        URL.revokeObjectURL(f.preview);
+      }
+    });
 
     try {
       if (!currentChatId) {
         createChat(currentProjectId);
       }
-      await sendMessage(userMessage);
+      await sendMessage(userMessage, undefined, imageList, videoList, documentList);
     } catch (error) {
       console.error('Failed to send message:', error);
     }
@@ -537,6 +670,87 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
 
                 {/* 输入区域 */}
                 <div id="agent-chat-footer" className="agent-chat-footer">
+                  {/* 文件预览区域 */}
+                  {attachedFiles.length > 0 && (
+                    <div className="agent-attached-files">
+                      {attachedFiles.map((fileItem) => (
+                        <div key={fileItem.id} className="agent-attached-file-item">
+                          {fileItem.type === 'image' && fileItem.preview && (
+                            <div className="agent-attached-file-preview">
+                              <img src={fileItem.preview} alt={fileItem.file.name} />
+                              {fileItem.uploading && (
+                                <div className="agent-attached-file-overlay">
+                                  <div className="agent-attached-file-spinner"></div>
+                                </div>
+                              )}
+                              {fileItem.error && (
+                                <div className="agent-attached-file-error">{fileItem.error}</div>
+                              )}
+                              <button
+                                className="agent-attached-file-remove"
+                                onClick={() => handleRemoveFile(fileItem.id)}
+                                title="删除"
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24">
+                                  <path fill="#fff" d="M18 6L6 18M6 6l12 12" stroke="#fff" strokeWidth="2" strokeLinecap="round"/>
+                                </svg>
+                              </button>
+                            </div>
+                          )}
+                          {fileItem.type === 'video' && fileItem.preview && (
+                            <div className="agent-attached-file-preview">
+                              <video src={fileItem.preview} />
+                              {fileItem.uploading && (
+                                <div className="agent-attached-file-overlay">
+                                  <div className="agent-attached-file-spinner"></div>
+                                </div>
+                              )}
+                              {fileItem.error && (
+                                <div className="agent-attached-file-error">{fileItem.error}</div>
+                              )}
+                              <button
+                                className="agent-attached-file-remove"
+                                onClick={() => handleRemoveFile(fileItem.id)}
+                                title="删除"
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24">
+                                  <path fill="#fff" d="M18 6L6 18M6 6l12 12" stroke="#fff" strokeWidth="2" strokeLinecap="round"/>
+                                </svg>
+                              </button>
+                            </div>
+                          )}
+                          {fileItem.type === 'document' && (
+                            <div className="agent-attached-file-document">
+                              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24">
+                                <path fill="#666" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/>
+                                <path fill="#666" d="M14 2v6h6"/>
+                              </svg>
+                              <span className="agent-attached-file-name" title={fileItem.file.name}>
+                                {fileItem.file.name.length > 20 
+                                  ? fileItem.file.name.substring(0, 20) + '...' 
+                                  : fileItem.file.name}
+                              </span>
+                              {fileItem.uploading && (
+                                <div className="agent-attached-file-spinner-small"></div>
+                              )}
+                              {fileItem.error && (
+                                <span className="agent-attached-file-error-text">{fileItem.error}</span>
+                              )}
+                              <button
+                                className="agent-attached-file-remove"
+                                onClick={() => handleRemoveFile(fileItem.id)}
+                                title="删除"
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24">
+                                  <path fill="#666" d="M18 6L6 18M6 6l12 12" stroke="#666" strokeWidth="2" strokeLinecap="round"/>
+                                </svg>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <div className="agent-input-container">
                     <div className="agent-input-wrapper">
                       <div
@@ -548,14 +762,26 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
                         data-placeholder="请输入你的设计需求"
                       />
                     </div>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      multiple
+                      accept="image/*,video/*,.pdf,.doc,.docx,.txt"
+                      onChange={handleFileChange}
+                      style={{ display: 'none' }}
+                    />
                     <div className="agent-input-actions">
                       <div className="agent-input-menus">
-                        <button className="agent-menu-btn" title="添加">
+                        <button 
+                          className="agent-menu-btn" 
+                          title="添加文件"
+                          onClick={handleFileSelect}
+                        >
                           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24">
                             <path fill="#000" d="M12.6 1a.4.4 0 0 1 .4.4v9.605h9.6a.4.4 0 0 1 .4.4v1.2a.4.4 0 0 1-.4.4H13V22.6a.4.4 0 0 1-.4.4h-1.2a.4.4 0 0 1-.4-.4v-9.595H1.4a.4.4 0 0 1-.4-.4v-1.2c0-.221.18-.4.4-.4H11V1.399c0-.22.18-.399.4-.399z"/>
                           </svg>
                         </button>
-                        <button className="agent-menu-btn" title="提及">
+                        {/* <button className="agent-menu-btn" title="提及">
                           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24">
                             <path fill="#000" d="M7.38 2.127A10.903 10.903 0 0 1 22.9 12v1a3.902 3.902 0 0 1-7.152 2.154 4.9 4.9 0 1 1-.648-6.95V8a.901.901 0 0 1 1.8 0v5a2.1 2.1 0 0 0 2.1 2.1 2.1 2.1 0 0 0 2.1-2.1v-1a9.1 9.1 0 0 0-7.009-8.857A9.102 9.102 0 0 0 3.092 13.86a9.102 9.102 0 0 0 14.368 5.42.9.9 0 0 1 1.08 1.44 10.9 10.9 0 0 1-17.21-6.493 10.9 10.9 0 0 1 6.05-12.1M12 8.9a3.1 3.1 0 1 0 0 6.2 3.1 3.1 0 0 0 0-6.2"/>
                           </svg>
@@ -569,19 +795,19 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
                           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24">
                             <path fill="#000" d="M10.8 1.307a2.33 2.33 0 0 1 2.4 0l7.67 4.602A2.33 2.33 0 0 1 22 7.907v8.361a2.33 2.33 0 0 1-1.13 1.998l-7.67 4.602-.141.078a2.33 2.33 0 0 1-2.258-.078l-7.67-4.602A2.33 2.33 0 0 1 2 16.268V7.907a2.33 2.33 0 0 1 1.003-1.915l.128-.083zm-7 14.961a.53.53 0 0 0 .258.454l7.06 4.235V13.15L3.8 8.925zm9.118-3.136v7.805l7.024-4.215a.53.53 0 0 0 .258-.454v-7.34zM12.273 2.85a.53.53 0 0 0-.546 0L4.444 7.22l7.558 4.364 7.556-4.363z"/>
                           </svg>
-                        </button>
+                        </button> */}
                       </div>
                       <div className="agent-input-right">
-                        <button className="agent-thinking-mode-btn">
+                        {/* <button className="agent-thinking-mode-btn">
                           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24">
                             <path fill="#000" d="M15.485 20.14c.284 0 .515.23.515.515 0 .71-.576 1.285-1.286 1.285H9.286c-.71 0-1.286-.575-1.286-1.285 0-.284.23-.515.515-.515zM12 1.334a8 8 0 0 1 4 14.926v1.414c0 .737-.597 1.333-1.333 1.333H9.333A1.333 1.333 0 0 1 8 17.674V16.26a8 8 0 0 1 4-14.927m0 1.8a6.2 6.2 0 0 0-6.192 5.88l-.008.32A6.2 6.2 0 0 0 8.9 14.703l.899.52v1.984h4.4v-1.985l.899-.52A6.2 6.2 0 0 0 18.2 9.335l-.008-.32a6.2 6.2 0 0 0-5.873-5.873z"/>
                           </svg>
                           <span>思考模式</span>
-                        </button>
+                        </button> */}
                         <button 
                           className="agent-send-btn"
                           onClick={handleGenerate}
-                          disabled={!prompt.trim()}
+                          disabled={!prompt.trim() && attachedFiles.length === 0}
                           title="发送"
                         >
                           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24">

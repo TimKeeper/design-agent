@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { Popover } from 'antd';
 import { useChatStore } from '../../store/chatStore';
 import { useCanvasStore } from '../../store/canvasStore';
 import { UnifiedMessage } from '../../types/chat';
@@ -394,21 +395,31 @@ const AIAgentPanel: React.FC<AIAgentPanelProps> = ({ isOpen, onClose }) => {
                         <path fill="#000" d="M11.652 1c6.076 0 11 4.925 11 11s-4.925 11-11 11a10.95 10.95 0 0 1-5.302-1.362l-4.096.984a1 1 0 0 1-1.206-1.206l.981-4.087A10.95 10.95 0 0 1 .652 12c0-6.075 4.925-11 11-11m0 1.8a9.2 9.2 0 0 0-8.048 13.656l.34.612-.841 3.498 3.504-.841.612.336A9.2 9.2 0 1 0 11.653 2.8m.496 4.2c.22 0 .4.18.4.4v3.7h3.704c.22 0 .4.18.4.4v1a.4.4 0 0 1-.4.4h-3.704v3.7a.4.4 0 0 1-.4.4h-1a.4.4 0 0 1-.4-.4v-3.7H7.052a.4.4 0 0 1-.4-.4v-1c0-.22.179-.4.4-.4h3.694V7.4c0-.22.18-.4.4-.4z"/>
                       </svg>
                     </button>
-                    <button
-                      ref={historyButtonRef}
-                      className="agent-header-btn"
-                      title="历史"
-                      onClick={() => setIsHistoryPopupOpen(!isHistoryPopupOpen)}
+                    <Popover
+                      content={
+                        <ChatHistoryPopup
+                          isOpen={isHistoryPopupOpen}
+                          onClose={() => setIsHistoryPopupOpen(false)}
+                        />
+                      }
+                      open={isHistoryPopupOpen}
+                      onOpenChange={(open: boolean) => setIsHistoryPopupOpen(open)}
+                      trigger="click"
+                      placement="bottomRight"
+                      overlayClassName="chat-history-popover"
+                      getPopupContainer={() => historyButtonRef.current?.parentElement || document.body}
+                      destroyTooltipOnHide
                     >
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24">
-                        <path fill="#000" d="M15.18 8a7.537 7.537 0 1 1 0 15.074A7.537 7.537 0 0 1 15.18 8m0 1.8a5.737 5.737 0 0 0 0 11.473 5.737 5.737 0 0 0 0-11.473m-9.185 6.595c.22 0 .4.18.4.4v1.201a.4.4 0 0 1-.4.4H.985a.4.4 0 0 1-.401-.4v-1.2c0-.221.18-.4.4-.4zM15.145 12c.221 0 .4.18.4.4v3.08l2.012 1.163a.4.4 0 0 1 .145.546l-.5.866a.4.4 0 0 1-.546.146l-2.912-1.681V12.4c0-.22.18-.4.4-.4zm-9.15-2.8c.22 0 .399.179.399.4v1.2a.4.4 0 0 1-.4.4H1.05a.4.4 0 0 1-.4-.4V9.6c0-.221.179-.4.4-.4zm16.322-7.197c.221 0 .4.18.4.4v1.2a.4.4 0 0 1-.4.4H1.05a.4.4 0 0 1-.4-.4v-1.2c0-.22.179-.4.4-.4z"/>
-                      </svg>
-                    </button>
-                    <ChatHistoryPopup
-                      isOpen={isHistoryPopupOpen}
-                      onClose={() => setIsHistoryPopupOpen(false)}
-                      anchorRef={historyButtonRef}
-                    />
+                      <button
+                        ref={historyButtonRef}
+                        className="agent-header-btn"
+                        title="历史"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24">
+                          <path fill="#000" d="M15.18 8a7.537 7.537 0 1 1 0 15.074A7.537 7.537 0 0 1 15.18 8m0 1.8a5.737 5.737 0 0 0 0 11.473 5.737 5.737 0 0 0 0-11.473m-9.185 6.595c.22 0 .4.18.4.4v1.201a.4.4 0 0 1-.4.4H.985a.4.4 0 0 1-.401-.4v-1.2c0-.221.18-.4.4-.4zM15.145 12c.221 0 .4.18.4.4v3.08l2.012 1.163a.4.4 0 0 1 .145.546l-.5.866a.4.4 0 0 1-.546.146l-2.912-1.681V12.4c0-.22.18-.4.4-.4zm-9.15-2.8c.22 0 .399.179.399.4v1.2a.4.4 0 0 1-.4.4H1.05a.4.4 0 0 1-.4-.4V9.6c0-.221.179-.4.4-.4zm16.322-7.197c.221 0 .4.18.4.4v1.2a.4.4 0 0 1-.4.4H1.05a.4.4 0 0 1-.4-.4v-1.2c0-.22.179-.4.4-.4z"/>
+                        </svg>
+                      </button>
+                    </Popover>
                     {/* <button className="agent-header-btn" title="搜索文件">
                       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24">
                         <path fill="#000" d="M18.893 1.982a2.22 2.22 0 0 1 1.99 2.226l-.073 9.388A4.98 4.98 0 0 1 22.15 17a4.98 4.98 0 0 1-1.013 3.014l1.13 1.13a.4.4 0 0 1 0 .566l-.707.707a.4.4 0 0 1-.566 0l-1.184-1.185a5 5 0 0 1-2.66.768c-.976 0-1.886-.28-2.655-.763H3.845l-.228-.011a2.22 2.22 0 0 1-1.991-2.235l.115-10.009c.005-.457.167-.896.454-1.247l.132-.144 5.034-5.034c.328-.328.759-.53 1.216-.577l.198-.01h9.89zM17.149 13.8a3.2 3.2 0 1 0 .001 6.401 3.2 3.2 0 0 0 0-6.401m-6.87-5.281a1.9 1.9 0 0 1-1.9 1.899H3.525l-.098 8.595a.42.42 0 0 0 .42.424h8.938a5 5 0 0 1 6.235-7.074l.065-8.169a.42.42 0 0 0-.42-.423H10.28zm-6.434.1H8.38a.1.1 0 0 0 .1-.1V3.983z"/>

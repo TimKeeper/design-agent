@@ -9,7 +9,7 @@ interface TextContentProps {
   streamState?: 'streaming' | 'completed';
 }
 
-const TextContent: React.FC<TextContentProps> = ({ text, streamState = 'completed' }) => {
+const TextContent: React.FC<TextContentProps> = ({ text }) => {
   return (
     <div className="markdown-content agent rounded-xl leading-relaxed empty:hidden" data-testid="agent-text-message">
       <ReactMarkdown

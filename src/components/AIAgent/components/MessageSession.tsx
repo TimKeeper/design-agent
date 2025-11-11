@@ -101,6 +101,7 @@ const MessageSession: React.FC<MessageSessionProps> = ({
                         type={message.content?.artifactType}
                         title={message.content?.artifactTitle}
                         data={message.content?.artifactData || null}
+                        usage={message.content?.artifactUsage}
                         isLoading={!message.content?.artifactData}
                       />
                     </div>

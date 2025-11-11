@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { useCanvasStore } from '../../store/canvasStore';
 import { Component } from '../../types';
-import VoiceoverScriptComponent from './VoiceoverScriptComponent';
+import CreativeBriefComponent from './CreativeBriefComponent';
 import StoryBoardComponent from './StoryBoardComponent';
 import MarkdownComponent from './MarkdownComponent';
 import ImageComponent from './ImageComponent';
@@ -166,8 +166,8 @@ const CanvasComponent: React.FC<CanvasComponentProps> = ({ component, onShowCont
   // 渲染组件内容
   const renderComponentContent = () => {
     switch (component.type) {
-      case 'VoiceoverScript':
-        return <VoiceoverScriptComponent component={component} />;
+      case 'CreativeBrief':
+        return <CreativeBriefComponent component={component} />;
       case 'StoryBoard':
         return <StoryBoardComponent component={component} />;
       case 'Markdown':
@@ -231,7 +231,7 @@ const CanvasComponent: React.FC<CanvasComponentProps> = ({ component, onShowCont
       {/* 组件标题栏 */}
       {/* <div className="component-header">
         <span className="component-title">
-          {component.type === 'VoiceoverScript' ? '口播词' : 
+          {component.type === 'CreativeBrief' ? '创意简报' : 
            component.type === 'StoryBoard' ? '分镜脚本' : 
            component.type === 'Markdown' ? 'Markdown' : '组件'}
           {component.metadata?.aiGenerated && (

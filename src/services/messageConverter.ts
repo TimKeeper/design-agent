@@ -1,4 +1,4 @@
-import { UnifiedMessage } from '../types/chat';
+import { UnifiedMessage, DisplayContentAppendTextPayload, DisplayContentAppendArtifactPayload, UpdateArtifactDataPayload, DisplayPlanCreatePayload, CreativeBriefData } from '../types/chat';
 
 // 扩展 UnifiedMessage，添加渲染类型
 export interface RenderableMessage extends UnifiedMessage {
@@ -8,7 +8,7 @@ export interface RenderableMessage extends UnifiedMessage {
     contentId?: string;
     text?: string;
     streamState?: 'streaming' | 'completed';
-    
+
     // 计划内容
     jobId?: string;
     planTitle?: string;
@@ -17,12 +17,13 @@ export interface RenderableMessage extends UnifiedMessage {
       title: string;
       status: 'pending' | 'running' | 'completed' | 'failed';
     }>;
-    
+
     // Artifact 内容
     artifactId?: string;
     artifactType?: string;
     artifactTitle?: string;
-    artifactData?: Record<string, unknown> | null;
+    artifactData?: CreativeBriefData | Record<string, unknown> | null;
+    artifactUsage?: number; // 添加 usage 字段
   };
 }
 
@@ -48,35 +49,31 @@ export function convertToRenderableMessage(message: UnifiedMessage): RenderableM
   if (source === 'server') {
     // 文本内容
     if (event === 'display.content.append') {
-      const appendPayload = payload as {
-        streamState?: 'streaming' | 'completed';
-        content?: {
-          contentId?: string;
-          type?: string;
-          text?: string;
-        };
-      };
-      
-      if (appendPayload.content?.type === 'text') {
+      const appendPayload = payload as DisplayContentAppendTextPayload | DisplayContentAppendArtifactPayload;
+
+      // 文本类型
+      if ('content' in appendPayload && appendPayload.content.type === 'text') {
+        const textPayload = appendPayload as DisplayContentAppendTextPayload;
         return {
           ...message,
           renderType: 'text',
           content: {
-            contentId: appendPayload.content.contentId,
-            text: appendPayload.content.text || '',
-            streamState: appendPayload.streamState || 'completed',
+            contentId: textPayload.content.contentId,
+            text: textPayload.content.text || '',
+            streamState: textPayload.streamState || 'completed',
           },
         };
       }
-      
+
       // Artifact 占位符
-      if (appendPayload.content?.type === 'artifact') {
-        const artifactPayload = appendPayload.content as { artifactId?: string };
+      if ('content' in appendPayload && appendPayload.content.type === 'artifact') {
+        const artifactPayload = appendPayload as DisplayContentAppendArtifactPayload;
         return {
           ...message,
           renderType: 'artifact',
           content: {
-            artifactId: artifactPayload.artifactId,
+            artifactId: artifactPayload.content.contentId,
+            artifactType: artifactPayload.content.artifactType,
             artifactData: null, // 初始为 null，等待 update.artifact.data 更新
           },
         };
@@ -85,21 +82,13 @@ export function convertToRenderableMessage(message: UnifiedMessage): RenderableM
     
     // 计划创建
     if (event === 'display.plan.create') {
-      const planPayload = payload as {
-        branchId?: string;
-        title?: string;
-        steps?: Array<{
-          stepId: string;
-          title: string;
-          status: 'pending' | 'running' | 'completed' | 'failed';
-        }>;
-      };
-      
+      const planPayload = payload as DisplayPlanCreatePayload;
+
       return {
         ...message,
         renderType: 'plan',
         content: {
-          jobId: planPayload.branchId || message.metadata.branchId || '',
+          jobId: planPayload.jobId || message.metadata.branchId || '',
           planTitle: planPayload.title || '制定计划',
           steps: planPayload.steps || [],
         },
@@ -108,21 +97,16 @@ export function convertToRenderableMessage(message: UnifiedMessage): RenderableM
     
     // Artifact 数据更新
     if (event === 'update.artifact.data') {
-      const artifactPayload = payload as {
-        artifactId?: string;
-        type?: string;
-        title?: string;
-        data?: Record<string, unknown>;
-      };
-      
+      const artifactPayload = payload as UpdateArtifactDataPayload;
+
       return {
         ...message,
         renderType: 'artifact',
         content: {
-          artifactId: artifactPayload.artifactId,
-          artifactType: artifactPayload.type,
-          artifactTitle: artifactPayload.title,
-          artifactData: artifactPayload.data || null,
+          artifactId: artifactPayload.content.contentId,
+          artifactType: artifactPayload.content.type,
+          artifactData: artifactPayload.content.data || null,
+          artifactUsage: artifactPayload.content.usage,
         },
       };
     }

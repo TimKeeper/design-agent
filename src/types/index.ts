@@ -1,5 +1,5 @@
 // 组件类型
-export type ComponentType = 'VoiceoverScript' | 'StoryBoard' | 'Markdown' | 'Image' | 'Video' | 'Text';
+export type ComponentType = 'CreativeBrief' | 'StoryBoard' | 'Markdown' | 'Image' | 'Video' | 'Text';
 
 // 组件位置和大小
 export interface Position {
@@ -16,11 +16,20 @@ export interface BaseComponentContent {
   [key: string]: unknown;
 }
 
-// 口播词组件内容
-export interface VoiceoverScriptContent extends BaseComponentContent {
-  chinese: string;
-  english: string;
-  points?: number;
+// 创意简报语言数据
+export interface CreativeBriefLanguageData {
+  briefId: string; // 简报ID
+  title: string; // 简报标题
+  storySummaryTitle: string; // 故事概要标题
+  storySummary: string; // 故事概要
+  voiceoverScript: string; // 口播词（可以包含换行符）
+}
+
+// 创意简报组件内容
+export interface CreativeBriefContent extends BaseComponentContent {
+  // 多语言数据支持
+  defaultLanguageData: CreativeBriefLanguageData; // 默认语言数据（通常是中文）
+  targetLanguageData: CreativeBriefLanguageData; // 目标语言数据（通常是英文）
 }
 
 // 分镜脚本组件内容
@@ -72,11 +81,12 @@ export interface Component {
   type: ComponentType;
   position: Position;
   size: Size;
-  content: VoiceoverScriptContent | StoryBoardContent | MarkdownContent | ImageContent | VideoContent | TextContent;
+  content: CreativeBriefContent | StoryBoardContent | MarkdownContent | ImageContent | VideoContent | TextContent;
   metadata?: {
     createdAt: string;
     updatedAt: string;
     aiGenerated?: boolean;
+    agentNodeId?: string; // AI Agent 节点ID，用于在 Agent 面板中定位
   };
 }
 

@@ -451,7 +451,7 @@ export const useChatStore = create<ChatStore>((set, get) => {
         if (serverMessage.event === 'display.content.append') {
           const payload = serverMessage.payload as {
             streamState?: 'streaming' | 'completed';
-            content?: { contentId?: string; type?: string; text?: string; artifactId?: string };
+            content?: { contentId?: string; type?: string; text?: string; artifactType?: string };
           };
 
           if (payload.content?.type === 'text' && payload.content.contentId) {
@@ -623,7 +623,14 @@ export const useChatStore = create<ChatStore>((set, get) => {
           });
         } else if (serverMessage.event === 'update.artifact.data') {
           // Artifact 数据更新
-          const payload = serverMessage.payload as { artifactId?: string };
+          const payload = serverMessage.payload as {
+            content?: {
+              contentId?: string;
+              type?: string;
+              usage?: number;
+              data?: Record<string, unknown>;
+            }
+          };
           const chatId = serverMessage.metadata.chatId;
           const messages = state.messagesByChat[chatId] || [];
 
@@ -631,7 +638,7 @@ export const useChatStore = create<ChatStore>((set, get) => {
           const artifactIndex = messages.findIndex(
             (msg: UnifiedMessage) =>
               msg.event === 'display.content.append' &&
-              (msg.payload as { content?: { artifactId?: string } }).content?.artifactId === payload.artifactId
+              (msg.payload as { content?: { contentId?: string } }).content?.contentId === payload.content?.contentId
           );
 
           if (artifactIndex !== -1) {

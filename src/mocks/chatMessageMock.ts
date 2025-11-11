@@ -12,6 +12,7 @@ export const chatHistoryMock1: UnifiedMessage[] = [
       actionId: null,
       stepId: null,
       version: 1,
+      language: null,
     },
     source: "client",
     event: "system.turn.start",
@@ -27,6 +28,7 @@ export const chatHistoryMock1: UnifiedMessage[] = [
       actionId: null,
       stepId: null,
       version: 1,
+      language: null,
     },
     source: "client",
     event: "user.message.send",
@@ -46,6 +48,7 @@ export const chatHistoryMock1: UnifiedMessage[] = [
       actionId: "action-001",
       stepId: null,
       version: 1,
+      language: null,
     },
     source: "server",
     event: "display.content.append",
@@ -68,6 +71,7 @@ export const chatHistoryMock1: UnifiedMessage[] = [
       actionId: "action-001",
       stepId: null,
       version: 1,
+      language: null,
     },
     source: "server",
     event: "display.plan.create",
@@ -113,6 +117,7 @@ export const chatHistoryMock1: UnifiedMessage[] = [
       actionId: "action-001",
       stepId: "step-01",
       version: 1,
+      language: null,
     },
     source: "server",
     event: "update.step.status",
@@ -133,6 +138,7 @@ export const chatHistoryMock1: UnifiedMessage[] = [
       actionId: "action-001",
       stepId: "step-01",
       version: 1,
+      language: null,
     },
     source: "server",
     event: "update.step.status",
@@ -153,6 +159,7 @@ export const chatHistoryMock1: UnifiedMessage[] = [
       actionId: "action-001",
       stepId: "step-02",
       version: 1,
+      language: null,
     },
     source: "server",
     event: "update.step.status",
@@ -173,6 +180,7 @@ export const chatHistoryMock1: UnifiedMessage[] = [
       actionId: "action-001",
       stepId: "step-02",
       version: 1,
+      language: null,
     },
     source: "server",
     event: "update.step.status",
@@ -193,6 +201,7 @@ export const chatHistoryMock1: UnifiedMessage[] = [
       actionId: "action-001",
       stepId: "step-03",
       version: 1,
+      language: null,
     },
     source: "server",
     event: "update.step.status",
@@ -213,6 +222,7 @@ export const chatHistoryMock1: UnifiedMessage[] = [
       actionId: "action-001",
       stepId: "step-04",
       version: 1,
+      language: null,
     },
     source: "server",
     event: "update.step.status",
@@ -233,6 +243,7 @@ export const chatHistoryMock1: UnifiedMessage[] = [
       actionId: "action-001",
       stepId: "step-05",
       version: 1,
+      language: null,
     },
     source: "server",
     event: "update.step.status",
@@ -253,6 +264,7 @@ export const chatHistoryMock1: UnifiedMessage[] = [
       actionId: "action-001",
       stepId: null,
       version: 1,
+      language: null,
     },
     source: "server",
     event: "display.content.append",
@@ -260,7 +272,8 @@ export const chatHistoryMock1: UnifiedMessage[] = [
       streamState: "completed",
       content: {
         type: "artifact",
-        artifactId: "art-001",
+        contentId: "art-001",
+        artifactType: "product_analysis_report",
       },
     },
   },
@@ -274,27 +287,30 @@ export const chatHistoryMock1: UnifiedMessage[] = [
       actionId: "action-001",
       stepId: null,
       version: 1,
+      language: null,
     },
     source: "server",
     event: "update.artifact.data",
     payload: {
-      artifactId: "art-001",
-      type: "product_analysis_report",
-      title: "产品分析报告",
-      data: {
-        imageUrl: "https://images.unsplash.com/photo-1601784551446-20c9e07cdbdb?w=400",
-        keyFeatures: [
-          "金属材质",
-          "多角度调节",
-          "便携折叠",
-        ],
-        targetAudience: "数码爱好者, 办公室职员",
-        designStyle: "现代简约",
-        sellingPoints: [
-          "高稳定性",
-          "节省桌面空间",
-        ],
-        summary: "这是一款面向现代办公人群的高品质手机支架，采用金属材质制造，支持多角度调节，折叠设计便于携带。",
+      content: {
+        contentId: "art-001",
+        type: "product_analysis_report",
+        usage: 50,
+        data: {
+          imageUrl: "https://images.unsplash.com/photo-1601784551446-20c9e07cdbdb?w=400",
+          keyFeatures: [
+            "金属材质",
+            "多角度调节",
+            "便携折叠",
+          ],
+          targetAudience: "数码爱好者, 办公室职员",
+          designStyle: "现代简约",
+          sellingPoints: [
+            "高稳定性",
+            "节省桌面空间",
+          ],
+          summary: "这是一款面向现代办公人群的高品质手机支架，采用金属材质制造，支持多角度调节，折叠设计便于携带。",
+        },
       },
     },
   },
@@ -308,6 +324,7 @@ export const chatHistoryMock1: UnifiedMessage[] = [
       actionId: "action-001",
       stepId: null,
       version: 1,
+      language: null,
     },
     source: "server",
     event: "display.content.append",
@@ -321,7 +338,7 @@ export const chatHistoryMock1: UnifiedMessage[] = [
     },
   },
   {
-    id: "msg-013",
+    id: "msg-014",
     timestamp: Date.now() - 3481000,
     metadata: {
       chatId: "chat-001",
@@ -330,6 +347,81 @@ export const chatHistoryMock1: UnifiedMessage[] = [
       actionId: "action-001",
       stepId: null,
       version: 1,
+      language: null,
+    },
+    source: "server",
+    event: "display.content.append",
+    payload: {
+      streamState: "completed",
+      content: {
+        contentId: "content-007",
+        type: "artifact",
+        artifactType: "CreativeBrief",
+      },
+    },
+  },
+  {
+    id: "msg-015",
+    timestamp: Date.now() - 3482000,
+    metadata: {
+      chatId: "chat-001",
+      projectId: "project-001",
+      branchId: "job-123",
+      actionId: "action-001",
+      stepId: null,
+      version: 1,
+      language: null,
+    },
+    source: "server",
+    event: "update.artifact.data",
+    payload: {
+      content: {
+        contentId: "content-007",
+        type: "CreativeBrief",
+        usage: 114,
+        data: {
+          defaultLanguageData: {
+            briefId: 'HM-CB-002',
+            title: '饮品广告主题简报',
+            storySummaryTitle: '气泡饮料创意方案',
+            storySummary:
+              '这一瞬间被定格在时光之中，仿佛一切都在轻快地跳跃着。气泡飞舞，色彩闪耀，每一口饮品都诉说着欢乐与清爽的故事。',
+            voiceoverScript:
+              '轻轻一口，气泡在舌尖跳舞。\n\n' +
+              '甜与酸的完美平衡，就像生活中的小确幸。\n\n' +
+              '第一口让你微笑，第二口让你思考，第三口让你爱上它。'
+          },
+          targetLanguageData: {
+            briefId: 'HM-CB-002',
+            title: 'Beverage Advertising Brief',
+            storySummaryTitle: 'Sparkling drink creative concept',
+            storySummary:
+              'A refreshing moment captured in time. The bubbles dance, the colors shine, and every sip tells a story of joy and refreshment.',
+            voiceoverScript:
+              'Take a gentle sip, feel the bubbles dance on your tongue.\n\n' +
+              'The perfect balance of sweet and sour, like little moments of happiness in life.\n\n' +
+              'The first sip makes you smile, the second makes you think, the third makes you fall in love.'
+          },
+          agentPanelData: {
+            title: '创意简报已生成，请查看',
+            name: '荒漠求生主题简报',
+            nextStep: '继续生成分镜',
+          },
+        }
+      },
+    },
+  },
+  {
+    id: "msg-016",
+    timestamp: Date.now() - 3483000,
+    metadata: {
+      chatId: "chat-001",
+      projectId: "project-001",
+      branchId: "job-123",
+      actionId: "action-001",
+      stepId: null,
+      version: 1,
+      language: null,
     },
     source: "server",
     event: "system.turn.end",
@@ -348,6 +440,7 @@ export const chatHistoryMock2: UnifiedMessage[] = [
       actionId: null,
       stepId: null,
       version: 1,
+      language: null,
     },
     source: "client",
     event: "user.message.send",
@@ -367,6 +460,7 @@ export const chatHistoryMock2: UnifiedMessage[] = [
       actionId: "action-002",
       stepId: null,
       version: 1,
+      language: null,
     },
     source: "server",
     event: "display.content.append",

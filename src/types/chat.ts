@@ -17,6 +17,8 @@ export type ServerEvent =
 
 export type UserCommandExecuteType = 'cancel' | 'retry' | 'stop';
 
+export type ArtifactType = 'CreativeBrief' | 'StoryBoard';
+
 // Payload 类型定义
 export interface UserMessageSendPayload {
   content: {
@@ -38,21 +40,19 @@ export interface DisplayContentAppendTextPayload {
     contentId: string;
     type: "text";
     text: string;
-    reasoning?: {
-      text: string;
-      references: Array<{
-        artifactId: string;
-        text: string;
-      }>;
-    };
   };
 }
 
 export interface DisplayContentAppendArtifactPayload {
   streamState: "streaming" | "completed";
   content: {
+    // contentId 主要用于定位插入位置，即 agentNodeId
+    contentId: string;
+    title: string;
     type: "artifact";
-    artifactId: string;
+    stopReason: "end_turn | tool_use | error";
+    artifactType: ArtifactType;
+    dependArtifacts?: string[];
   };
 }
 
@@ -73,11 +73,44 @@ export interface UpdateStepStatusPayload {
   progress?: number | null;
 }
 
+// 创意简报数据结构
+export interface CreativeBriefData {
+  // 默认语言对应的数据
+  defaultLanguageData: {
+    briefId: string; // 简报ID，如 HM-CB-001
+    title: string; // 简报标题，如"荒漠求生主题简报"
+    storySummaryTitle: string; // 故事概要标题
+
+    // 核心内容
+    storySummary: string; // 故事概要（英文描述）
+    voiceoverScript: string; // 口播词（中文，可以包含换行符）
+  };
+
+  // 目标语言对应的数据
+  targetLanguageData: {
+    briefId: string;
+    title: string;
+    storySummaryTitle: string;
+    storySummary: string;
+    voiceoverScript: string;
+  };
+
+  // agent panel 相关数据
+  agentPanelData?: {
+    title: string;
+    name: string;
+    nextStep?: string;
+  };
+  
+}
+
 export interface UpdateArtifactDataPayload {
-  artifactId: string;
-  type: string;
-  title: string;
-  data: Record<string, unknown>;
+  content: {
+    contentId: string;
+    type: ArtifactType;
+    usage: number;
+    data: CreativeBriefData | Record<string, unknown>;
+  }
 }
 
 // Payload 联合类型
@@ -102,6 +135,7 @@ export interface UnifiedMessage {
     stepId: string | null;
     version: number;
     threadId?: string | null;
+    language: string | null;
   };
   source: "server" | "client";
   event: string;

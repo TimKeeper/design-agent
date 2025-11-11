@@ -21,7 +21,7 @@ const FloatingToolbar: React.FC<FloatingToolbarProps> = ({ onToggleAIAgent }) =>
     const finalContent = content || defaultContent;
     const component: Component = {
       id: `comp-${type}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-      type: type as 'VoiceoverScript' | 'StoryBoard' | 'Markdown' | 'Image' | 'Video' | 'Text',
+      type: type as 'CreativeBrief' | 'StoryBoard' | 'Markdown' | 'Image' | 'Video' | 'Text',
       position: {
         x: Math.random() * 400 + 200,
         y: Math.random() * 400 + 200,

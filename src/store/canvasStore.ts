@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Component, CanvasData, EditState, Position, Size, ComponentType, BaseComponentContent, VoiceoverScriptContent, StoryBoardContent, MarkdownContent, TextContent } from '../types';
+import { Component, CanvasData, EditState, Position, Size, ComponentType, BaseComponentContent, CreativeBriefContent, StoryBoardContent, MarkdownContent, TextContent } from '../types';
 import * as api from '../services/api';
 
 interface HistoryState {
@@ -40,7 +40,8 @@ interface CanvasStore {
   setSelectedComponent: (componentId: string | null) => void;
   
   // AI Agent 操作
-  addComponentFromAI: (type: ComponentType, content: BaseComponentContent, position?: Position, size?: Size) => void;
+  addComponentFromAI: (type: ComponentType, content: BaseComponentContent, position?: Position, size?: Size, agentNodeId?: string) => string;
+  locateComponentByAgentId: (agentNodeId: string) => void;
   
   // 复制/粘贴操作
   copyComponent: (id: string) => void;
@@ -366,10 +367,10 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
   },
 
   // AI Agent 添加组件
-  addComponentFromAI: (type, content, position, size) => {
+  addComponentFromAI: (type, content, position, size, agentNodeId) => {
     const defaultSize: Size = {
-      width: type === 'VoiceoverScript' ? 400 : 600,
-      height: type === 'VoiceoverScript' ? 300 : 400,
+      width: type === 'CreativeBrief' ? 560 : 600,
+      height: type === 'CreativeBrief' ? 104 : 400,
     };
 
     const defaultPosition: Position = position || {
@@ -378,9 +379,9 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
     };
 
     // 根据类型创建正确的内容类型
-    let typedContent: VoiceoverScriptContent | StoryBoardContent | MarkdownContent;
-    if (type === 'VoiceoverScript') {
-      typedContent = content as VoiceoverScriptContent;
+    let typedContent: CreativeBriefContent | StoryBoardContent | MarkdownContent;
+    if (type === 'CreativeBrief') {
+      typedContent = content as CreativeBriefContent;
     } else if (type === 'StoryBoard') {
       typedContent = content as StoryBoardContent;
     } else {
@@ -388,7 +389,7 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
     }
 
     const component: Component = {
-      id: `comp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      id: `comp-${type}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       type,
       position: defaultPosition,
       size: size || defaultSize,
@@ -397,10 +398,43 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         aiGenerated: true,
+        agentNodeId, // 添加 agentNodeId
       },
     };
 
     get().addComponent(component);
+    return component.id; // 返回组件 ID
+  },
+
+  // 通过 agentNodeId 定位组件
+  locateComponentByAgentId: (agentNodeId) => {
+    const { components, setSelectedComponent, setCanvasPan, canvasZoom } = get();
+
+    // 查找具有该 agentNodeId 的组件
+    const targetComponent = components.find(
+      (comp) => comp.metadata?.agentNodeId === agentNodeId
+    );
+
+    if (targetComponent) {
+      // 选中组件
+      setSelectedComponent(targetComponent.id);
+
+      // 计算居中位置 - 将组件中心移到视口中心
+      // 假设视口大小为 window.innerWidth 和 window.innerHeight
+      const viewportCenterX = window.innerWidth / 2;
+      const viewportCenterY = window.innerHeight / 2;
+
+      // 组件中心位置
+      const componentCenterX = (targetComponent.position.x + targetComponent.size.width / 2) * canvasZoom;
+      const componentCenterY = (targetComponent.position.y + targetComponent.size.height / 2) * canvasZoom;
+
+      // 计算需要的平移量
+      const panX = viewportCenterX - componentCenterX;
+      const panY = viewportCenterY - componentCenterY;
+
+      // 设置画布平移
+      setCanvasPan({ x: panX, y: panY });
+    }
   },
 
   // 获取完整数据对象
@@ -455,16 +489,35 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
   initializeDefaultData: () => {
     const now = new Date().toISOString();
 
-    // 创建示例口播词组件
-    const voiceoverComponent: Component = {
-      id: 'comp-voiceover-001',
-      type: 'VoiceoverScript',
+    // 创建示例创意简报组件
+    const briefComponent: Component = {
+      id: 'comp-brief-001',
+      type: 'CreativeBrief',
       position: { x: 100, y: 100 },
-      size: { width: 450, height: 320 },
+      size: { width: 560, height: 320 },
       content: {
-        chinese: '第一视角,驾驶中。一个廉价感十足的旧日手机支架夹着手机。车辆经过一个减速带,手机"啪"一声从支架上飞出,掉在副驾脚垫上。',
-        english: 'First-person perspective, while driving. A cheap-looking old-fashioned phone holder is holding the phone. The car goes over a speed bump, and the phone flies off the holder with a "thud" and lands on the passenger side floor mat.',
-        points: 23,
+        defaultLanguageData: {
+          briefId: 'HM-CB-002',
+          title: '饮品广告主题简报',
+          storySummaryTitle: '气泡饮料创意方案',
+          storySummary:
+            '这一瞬间被定格在时光之中，仿佛一切都在轻快地跳跃着。气泡飞舞，色彩闪耀，每一口饮品都诉说着欢乐与清爽的故事。',
+          voiceoverScript:
+            '轻轻一口，气泡在舌尖跳舞。\n\n' +
+            '甜与酸的完美平衡，就像生活中的小确幸。\n\n' +
+            '第一口让你微笑，第二口让你思考，第三口让你爱上它。'
+        },
+        targetLanguageData: {
+          briefId: 'HM-CB-002',
+          title: 'Beverage Advertising Brief',
+          storySummaryTitle: 'Sparkling drink creative concept',
+          storySummary:
+            'A refreshing moment captured in time. The bubbles dance, the colors shine, and every sip tells a story of joy and refreshment.',
+          voiceoverScript:
+            'Take a gentle sip, feel the bubbles dance on your tongue.\n\n' +
+            'The perfect balance of sweet and sour, like little moments of happiness in life.\n\n' +
+            'The first sip makes you smile, the second makes you think, the third makes you fall in love.'
+        }
       },
       metadata: {
         createdAt: now,
@@ -513,7 +566,7 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
     };
 
     set({
-      components: [voiceoverComponent, storyboardComponent],
+      components: [briefComponent, storyboardComponent],
     });
     
     // 立即保存到服务端

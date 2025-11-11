@@ -10,7 +10,8 @@
     "actionId": "uuid",
     "stepId": "uuid",
     "threadId": "uuid",
-    "version": 1
+    "version": 1,
+    "language": "en-US",
   },
   "source": "server | client",
   "event": "string",

@@ -1,19 +1,23 @@
 import React from 'react';
+import { CreativeBriefData } from '../../types/chat';
+import CreativeBriefArtifact from './CreativeBriefArtifact';
 
 interface ArtifactContentProps {
   artifactId: string;
   type?: string;
   title?: string;
   data?: Record<string, unknown> | null;
+  usage?: number;
   isLoading?: boolean;
 }
 
-const ArtifactContent: React.FC<ArtifactContentProps> = ({ 
-  artifactId, 
-  type, 
-  title, 
-  data, 
-  isLoading = false 
+const ArtifactContent: React.FC<ArtifactContentProps> = ({
+  artifactId,
+  type,
+  title,
+  data,
+  usage,
+  isLoading = false
 }) => {
   if (isLoading || !data) {
     return (
@@ -28,6 +32,17 @@ const ArtifactContent: React.FC<ArtifactContentProps> = ({
 
   // 根据 artifact type 渲染不同的内容
   const renderArtifact = () => {
+    // CreativeBrief 类型
+    if (type === 'CreativeBrief') {
+      return (
+        <CreativeBriefArtifact
+          contentId={artifactId}
+          data={data as unknown as CreativeBriefData}
+          usage={usage}
+        />
+      );
+    }
+
     if (type === 'product_analysis_report' || type?.includes('report')) {
       // 产品分析报告
       const imageUrl = data.imageUrl as string | undefined;
@@ -106,7 +121,10 @@ const ArtifactContent: React.FC<ArtifactContentProps> = ({
   };
 
   return (
-    <div className="artifact-content" data-artifact-id={artifactId}>
+    <div
+      className="artifact-content"
+      data-artifact-id={artifactId}
+    >
       {renderArtifact()}
     </div>
   );

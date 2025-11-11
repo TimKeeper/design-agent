@@ -104,7 +104,7 @@ export function convertToRenderableMessage(message: UnifiedMessage): RenderableM
         renderType: 'artifact',
         content: {
           artifactId: artifactPayload.content.contentId,
-          artifactType: artifactPayload.content.type,
+          artifactType: artifactPayload.content.artifactType,
           artifactData: artifactPayload.content.data || null,
           artifactUsage: artifactPayload.content.usage,
         },

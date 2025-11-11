@@ -626,7 +626,7 @@ export const useChatStore = create<ChatStore>((set, get) => {
           const payload = serverMessage.payload as {
             content?: {
               contentId?: string;
-              type?: string;
+              artifactType?: string;
               usage?: number;
               data?: Record<string, unknown>;
             }

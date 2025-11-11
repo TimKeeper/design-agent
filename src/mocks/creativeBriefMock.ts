@@ -93,10 +93,12 @@ export const mockCreativeBriefs: CreativeBriefData[] = [
  * UpdateArtifactDataPayload 完整示例
  */
 export const mockUpdateArtifactPayload = {
-  artifactId: 'artifact-cb-001',
-  type: 'CreativeBrief',
-  title: '荒漠求生主题简报',
-  data: mockCreativeBriefData,
+  content: {
+    contentId: 'artifact-cb-001',
+    artifactType: 'CreativeBrief' as const,
+    usage: 100,
+    data: mockCreativeBriefData,
+  },
 };
 
 /**

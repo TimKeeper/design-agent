@@ -976,7 +976,7 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
-.artifact-special-node::before {
+/* .artifact-special-node::before {
   content: '';
   position: absolute;
   top: 0;
@@ -985,7 +985,7 @@
   height: 3px;
   background: linear-gradient(90deg, rgba(82, 109, 135, 0.3) 0%, rgba(82, 109, 135, 0.1) 100%);
   border-radius: 12px 12px 0 0;
-}
+} */
 
 .artifact-plan {
   padding: 12px;

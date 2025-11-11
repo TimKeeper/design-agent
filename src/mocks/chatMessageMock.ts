@@ -294,7 +294,7 @@ export const chatHistoryMock1: UnifiedMessage[] = [
     payload: {
       content: {
         contentId: "art-001",
-        type: "product_analysis_report",
+        artifactType: "product_analysis_report",
         usage: 50,
         data: {
           imageUrl: "https://images.unsplash.com/photo-1601784551446-20c9e07cdbdb?w=400",
@@ -377,7 +377,7 @@ export const chatHistoryMock1: UnifiedMessage[] = [
     payload: {
       content: {
         contentId: "content-007",
-        type: "CreativeBrief",
+        artifactType: "CreativeBrief",
         usage: 114,
         data: {
           defaultLanguageData: {

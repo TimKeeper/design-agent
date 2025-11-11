@@ -107,7 +107,7 @@ export interface CreativeBriefData {
 export interface UpdateArtifactDataPayload {
   content: {
     contentId: string;
-    type: ArtifactType;
+    artifactType: ArtifactType;
     usage: number;
     data: CreativeBriefData | Record<string, unknown>;
   }

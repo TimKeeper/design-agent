@@ -356,6 +356,7 @@ export const chatHistoryMock1: UnifiedMessage[] = [
       content: {
         contentId: "content-007",
         type: "artifact",
+        title: "饮品广告主题简报",
         artifactType: "CreativeBrief",
       },
     },
@@ -380,24 +381,13 @@ export const chatHistoryMock1: UnifiedMessage[] = [
         artifactType: "CreativeBrief",
         usage: 114,
         data: {
-          defaultLanguageData: {
-            briefId: 'HM-CB-002',
-            title: '饮品广告主题简报',
-            storySummaryTitle: '气泡饮料创意方案',
-            storySummary:
-              '这一瞬间被定格在时光之中，仿佛一切都在轻快地跳跃着。气泡飞舞，色彩闪耀，每一口饮品都诉说着欢乐与清爽的故事。',
-            voiceoverScript:
+          description: '这一瞬间被定格在时光之中，仿佛一切都在轻快地跳跃着。气泡飞舞，色彩闪耀，每一口饮品都诉说着欢乐与清爽的故事。',
+          voiceoverScript: {
+            defaultLanguageText:
               '轻轻一口，气泡在舌尖跳舞。\n\n' +
               '甜与酸的完美平衡，就像生活中的小确幸。\n\n' +
-              '第一口让你微笑，第二口让你思考，第三口让你爱上它。'
-          },
-          targetLanguageData: {
-            briefId: 'HM-CB-002',
-            title: 'Beverage Advertising Brief',
-            storySummaryTitle: 'Sparkling drink creative concept',
-            storySummary:
-              'A refreshing moment captured in time. The bubbles dance, the colors shine, and every sip tells a story of joy and refreshment.',
-            voiceoverScript:
+              '第一口让你微笑，第二口让你思考，第三口让你爱上它。',
+            targetLanguageText:
               'Take a gentle sip, feel the bubbles dance on your tongue.\n\n' +
               'The perfect balance of sweet and sour, like little moments of happiness in life.\n\n' +
               'The first sip makes you smile, the second makes you think, the third makes you fall in love.'

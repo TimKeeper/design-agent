@@ -41,7 +41,7 @@ interface CanvasStore {
   
   // AI Agent 操作
   addComponentFromAI: (type: ComponentType, content: BaseComponentContent, position?: Position, size?: Size, agentNodeId?: string) => string;
-  addLoadingArtifactComponent: (artifactType: string, agentNodeId: string, position?: Position) => string;
+  addLoadingArtifactComponent: (artifactType: string, agentNodeId: string, title?: string, position?: Position) => string;
   updateArtifactComponent: (agentNodeId: string, content: BaseComponentContent) => void;
   locateComponentByAgentId: (agentNodeId: string) => void;
   
@@ -409,7 +409,7 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
   },
 
   // 添加 loading 状态的 artifact 组件
-  addLoadingArtifactComponent: (artifactType, agentNodeId, position) => {
+  addLoadingArtifactComponent: (artifactType, agentNodeId, title, position) => {
 
     const defaultPosition: Position = position || {
       x: Math.random() * 500 + 100,
@@ -422,19 +422,10 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
 
     if (artifactType === 'CreativeBrief') {
       loadingContent = {
-        defaultLanguageData: {
-          briefId: '',
-          title: 'Loading...',
-          storySummaryTitle: 'Loading...',
-          storySummary: '',
-          voiceoverScript: '',
-        },
-        targetLanguageData: {
-          briefId: '',
-          title: 'Loading...',
-          storySummaryTitle: 'Loading...',
-          storySummary: '',
-          voiceoverScript: '',
+        description: 'Loading...',
+        voiceoverScript: {
+          defaultLanguageText: 'Loading...',
+          targetLanguageText: 'Loading...',
         },
       } as CreativeBriefContent;
     } else {
@@ -461,6 +452,7 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
         agentNodeId,
         isLoading: true, // 标记为 loading 状态
         loadingStartTime: Date.now(), // 记录 loading 开始时间
+        title: title || 'Loading...', // 保存组件标题
       },
     };
 
@@ -495,6 +487,7 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
             updatedAt: new Date().toISOString(),
             aiGenerated: targetComponent.metadata?.aiGenerated,
             agentNodeId: targetComponent.metadata?.agentNodeId,
+            title: targetComponent.metadata?.title, // 保留 title
             isLoading: false, // 取消 loading 状态
           },
         });
@@ -591,6 +584,7 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
 
   // 初始化默认数据（强制初始化，不检查已有组件）
   initializeDefaultData: () => {
+    // const now = new Date().toISOString();
     // // 创建示例创意简报组件
     // const briefComponent: Component = {
     //   id: 'comp-brief-001',
@@ -598,33 +592,21 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
     //   position: { x: 100, y: 100 },
     //   size: { width: 560, height: 320 },
     //   content: {
-    //     defaultLanguageData: {
-    //       briefId: 'HM-CB-002',
-    //       title: '饮品广告主题简报',
-    //       storySummaryTitle: '气泡饮料创意方案',
-    //       storySummary:
-    //         '这一瞬间被定格在时光之中，仿佛一切都在轻快地跳跃着。气泡飞舞，色彩闪耀，每一口饮品都诉说着欢乐与清爽的故事。',
-    //       voiceoverScript:
-    //         '轻轻一口，气泡在舌尖跳舞。\n\n' +
+    //     description: '这一瞬间被定格在时光之中，仿佛一切都在轻快地跳跃着。气泡飞舞，色彩闪耀，每一口饮品都诉说着欢乐与清爽的故事。',
+    //     voiceoverScript: {
+    //       defaultLanguageText: '轻轻一口，气泡在舌尖跳舞。\n\n' +
     //         '甜与酸的完美平衡，就像生活中的小确幸。\n\n' +
-    //         '第一口让你微笑，第二口让你思考，第三口让你爱上它。'
-    //     },
-    //     targetLanguageData: {
-    //       briefId: 'HM-CB-002',
-    //       title: 'Beverage Advertising Brief',
-    //       storySummaryTitle: 'Sparkling drink creative concept',
-    //       storySummary:
-    //         'A refreshing moment captured in time. The bubbles dance, the colors shine, and every sip tells a story of joy and refreshment.',
-    //       voiceoverScript:
-    //         'Take a gentle sip, feel the bubbles dance on your tongue.\n\n' +
+    //         '第一口让你微笑，第二口让你思考，第三口让你爱上它。',
+    //       targetLanguageText: 'Take a gentle sip, feel the bubbles dance on your tongue.\n\n' +
     //         'The perfect balance of sweet and sour, like little moments of happiness in life.\n\n' +
     //         'The first sip makes you smile, the second makes you think, the third makes you fall in love.'
-    //     }
+    //     },
     //   },
     //   metadata: {
     //     createdAt: now,
     //     updatedAt: now,
     //     aiGenerated: false,
+    //     title: '创意简报示例',
     //   },
     // };
 

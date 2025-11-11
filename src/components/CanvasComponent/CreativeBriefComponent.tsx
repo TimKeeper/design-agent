@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useCanvasStore } from '../../store/canvasStore';
-import { Component, CreativeBriefContent, CreativeBriefLanguageData } from '../../types/canvas';
+import { Component, CreativeBriefContent } from '../../types/canvas';
 import './CreativeBriefComponent.css';
 
 interface CreativeBriefComponentProps {
@@ -11,52 +11,74 @@ const CreativeBriefComponent: React.FC<CreativeBriefComponentProps> = ({ compone
   const { updateComponent, editState, setEditMode } = useCanvasStore();
   const content = component.content as CreativeBriefContent;
   const [isExpanded, setIsExpanded] = useState(false); // 默认收起
-  // 默认使用 targetLanguageData
+  // 默认使用 targetLanguage (英文)
   const [useTargetLanguage, setUseTargetLanguage] = useState(true);
-  const [isEditing, setIsEditing] = useState(false);
   const isUserInputRef = useRef(false); // 标记是否是用户输入导致的更新
   const lastContentRef = useRef<CreativeBriefContent>(content);
-  const fieldRefsMap = useRef<Map<string, HTMLDivElement>>(new Map()); // 存储每个字段的 ref
+
+  // 使用 Map 统一管理所有可编辑字段的 ref
+  const fieldRefsMap = useRef<Map<string, HTMLDivElement>>(new Map());
 
   const isComponentEditing = editState.mode === 'editing' && editState.editingComponentId === component.id;
   const isLoading = component.metadata?.isLoading || false;
 
-  // 获取当前显示的语言数据
-  const currentData = useTargetLanguage ? content.targetLanguageData : content.defaultLanguageData;
+  // 获取字段 ref 的回调函数
+  const getFieldRef = (fieldName: string) => {
+    return (el: HTMLDivElement | null) => {
+      if (el) {
+        fieldRefsMap.current.set(fieldName, el);
+      } else {
+        fieldRefsMap.current.delete(fieldName);
+      }
+    };
+  };
 
   // 同步外部内容变化（仅在非用户输入时）
   useEffect(() => {
     const contentChanged = JSON.stringify(content) !== JSON.stringify(lastContentRef.current);
 
     if (contentChanged && !isUserInputRef.current) {
-      const fields: Array<keyof CreativeBriefLanguageData> = ['storySummary', 'voiceoverScript'];
-      fields.forEach(field => {
-        const element = fieldRefsMap.current.get(field);
-        if (element) {
-          // 如果正在编辑，尝试保留光标位置
-          if (isEditing || isComponentEditing) {
-            const selection = window.getSelection();
-            const range = selection && selection.rangeCount > 0 ? selection.getRangeAt(0).cloneRange() : null;
+      // 获取当前口播词文本
+      const voiceoverText = useTargetLanguage
+        ? content.voiceoverScript.targetLanguageText
+        : content.voiceoverScript.defaultLanguageText;
 
-            element.textContent = currentData[field] || '';
+      // 定义字段映射：字段名 -> 期望的文本内容
+      const fieldUpdates: Record<string, string> = {
+        description: content.description || '',
+        voiceover: voiceoverText || '',
+      };
 
-            // 尝试恢复光标位置
-            if (range && element.contains(range.startContainer)) {
-              try {
-                selection?.removeAllRanges();
-                selection?.addRange(range);
-              } catch (e) {
-                // 如果恢复失败，将光标移到末尾
-                const newRange = document.createRange();
-                newRange.selectNodeContents(element);
-                newRange.collapse(false);
-                selection?.removeAllRanges();
-                selection?.addRange(newRange);
-              }
+      // 遍历所有需要更新的字段
+      Object.entries(fieldUpdates).forEach(([fieldName, expectedText]) => {
+        const fieldElement = fieldRefsMap.current.get(fieldName);
+
+        if (fieldElement && fieldElement.textContent !== expectedText) {
+          const isActive = document.activeElement === fieldElement;
+          const selection = window.getSelection();
+          let savedRange: Range | null = null;
+
+          // 如果当前元素是焦点，保存光标位置
+          if (isActive && selection && selection.rangeCount > 0) {
+            savedRange = selection.getRangeAt(0).cloneRange();
+          }
+
+          // 更新文本内容
+          fieldElement.textContent = expectedText;
+
+          // 恢复光标位置
+          if (isActive && savedRange && fieldElement.contains(savedRange.startContainer)) {
+            try {
+              selection?.removeAllRanges();
+              selection?.addRange(savedRange);
+            } catch (e) {
+              // 如果恢复失败，将光标移到末尾
+              const newRange = document.createRange();
+              newRange.selectNodeContents(fieldElement);
+              newRange.collapse(false);
+              selection?.removeAllRanges();
+              selection?.addRange(newRange);
             }
-          } else {
-            // 不在编辑模式，直接更新内容
-            element.textContent = currentData[field] || '';
           }
         }
       });
@@ -64,18 +86,70 @@ const CreativeBriefComponent: React.FC<CreativeBriefComponentProps> = ({ compone
 
     lastContentRef.current = content;
     isUserInputRef.current = false; // 重置标记
-  }, [content, isEditing, isComponentEditing, currentData]);
+  }, [content, useTargetLanguage]);
 
-  // 处理语言切换
+  // 处理语言切换（单独的 effect，因为切换语言时 content 本身不变）
   useEffect(() => {
-    const fields: Array<keyof CreativeBriefLanguageData> = ['storySummary', 'voiceoverScript'];
-    fields.forEach(field => {
-      const element = fieldRefsMap.current.get(field);
-      if (element) {
-        element.textContent = currentData[field] || '';
+    const voiceoverText = useTargetLanguage
+      ? content.voiceoverScript.targetLanguageText
+      : content.voiceoverScript.defaultLanguageText;
+
+    const voiceoverElement = fieldRefsMap.current.get('voiceover');
+
+    // 如果口播词元素存在且内容不同，更新它
+    if (voiceoverElement && voiceoverElement.textContent !== voiceoverText) {
+      const isActive = document.activeElement === voiceoverElement;
+      const selection = window.getSelection();
+      let savedRange: Range | null = null;
+
+      // 如果当前元素是焦点，保存光标位置
+      if (isActive && selection && selection.rangeCount > 0) {
+        savedRange = selection.getRangeAt(0).cloneRange();
+      }
+
+      // 更新文本内容
+      voiceoverElement.textContent = voiceoverText || '';
+
+      // 恢复光标位置
+      if (isActive && savedRange && voiceoverElement.contains(savedRange.startContainer)) {
+        try {
+          selection?.removeAllRanges();
+          selection?.addRange(savedRange);
+        } catch (e) {
+          // 如果恢复失败，将光标移到末尾
+          const newRange = document.createRange();
+          newRange.selectNodeContents(voiceoverElement);
+          newRange.collapse(false);
+          selection?.removeAllRanges();
+          selection?.addRange(newRange);
+        }
+      }
+    }
+  }, [useTargetLanguage, content.voiceoverScript, isExpanded]); // 依赖语言切换和口播词内容
+
+  // 初始化 ref 内容（仅在元素首次渲染且为空时设置）
+  useEffect(() => {
+    // 获取当前口播词文本
+    const voiceoverText = useTargetLanguage
+      ? content.voiceoverScript.targetLanguageText
+      : content.voiceoverScript.defaultLanguageText;
+
+    // 定义字段初始值
+    const fieldInitialValues: Record<string, string> = {
+      description: content.description || '',
+      voiceover: voiceoverText || '',
+    };
+
+    // 初始化所有字段（仅当字段为空时）
+    Object.entries(fieldInitialValues).forEach(([fieldName, initialValue]) => {
+      const fieldElement = fieldRefsMap.current.get(fieldName);
+
+      // 只在元素为空时设置初始值
+      if (fieldElement && !fieldElement.textContent) {
+        fieldElement.textContent = initialValue;
       }
     });
-  }, [useTargetLanguage, currentData]);
+  }, [content.description, content.voiceoverScript, useTargetLanguage, isExpanded]); // 添加 isExpanded 依赖，确保展开时初始化
 
   const handleToggleExpand = () => {
     setIsExpanded(!isExpanded);
@@ -85,39 +159,33 @@ const CreativeBriefComponent: React.FC<CreativeBriefComponentProps> = ({ compone
     setUseTargetLanguage(!useTargetLanguage);
   };
 
-  const handleContentChange = (field: keyof CreativeBriefLanguageData, value: string) => {
+  const handleDescriptionChange = (value: string) => {
     isUserInputRef.current = true; // 标记为用户输入
-    const languageKey = useTargetLanguage ? 'targetLanguageData' : 'defaultLanguageData';
     updateComponent(component.id, {
       content: {
         ...content,
-        [languageKey]: {
-          ...content[languageKey],
-          [field]: value,
+        description: value,
+      },
+    }, true); // skipHistory = true，编辑时不保存历史
+  };
+
+  const handleVoiceoverChange = (value: string) => {
+    isUserInputRef.current = true; // 标记为用户输入
+    const key = useTargetLanguage ? 'targetLanguageText' : 'defaultLanguageText';
+    updateComponent(component.id, {
+      content: {
+        ...content,
+        voiceoverScript: {
+          ...content.voiceoverScript,
+          [key]: value,
         },
       },
     }, true); // skipHistory = true，编辑时不保存历史
   };
 
-  // 获取或创建字段的 ref
-  const getFieldRef = (field: keyof CreativeBriefLanguageData): ((el: HTMLDivElement | null) => void) => {
-    return (el: HTMLDivElement | null) => {
-      if (el) {
-        fieldRefsMap.current.set(field, el);
-        // 初始化内容（仅在为空时）
-        if (!el.textContent && currentData[field]) {
-          el.textContent = currentData[field] || '';
-        }
-      } else {
-        fieldRefsMap.current.delete(field);
-      }
-    };
-  };
-
   // 进入编辑模式
   const handleFocus = () => {
     if (!isComponentEditing) {
-      setIsEditing(true);
       setEditMode('editing', component.id);
     }
   };
@@ -137,7 +205,6 @@ const CreativeBriefComponent: React.FC<CreativeBriefComponentProps> = ({ compone
       );
 
       if (!isStillInComponent) {
-        setIsEditing(false);
         setEditMode('idle');
         // setEditMode 已经会保存历史记录，这里不需要重复保存
       }
@@ -156,11 +223,11 @@ const CreativeBriefComponent: React.FC<CreativeBriefComponentProps> = ({ compone
       {/* 标题 */}
       <div className="creative-brief-header">
         <h3 className="creative-brief-title">
-          {currentData.title || '创意简报'}
+          {component.metadata?.title || '创意简报'}
         </h3>
       </div>
 
-      {/* Story Summary 区域（绿色卡片） */}
+      {/* Story Summary 区域（绿色卡片） - 使用 description */}
       <div className="story-summary-card">
         <div className="story-summary-header">
           <div className="story-summary-icon">
@@ -169,30 +236,29 @@ const CreativeBriefComponent: React.FC<CreativeBriefComponentProps> = ({ compone
               <polyline points="14 2 14 8 20 8" stroke="currentColor" strokeWidth="2"/>
             </svg>
           </div>
-          <span className="story-summary-label">{String(currentData.storySummaryTitle) || ''}</span>
+          <div
+            ref={getFieldRef('description')}
+            className="story-summary-content"
+            contentEditable={!isLoading}
+            tabIndex={isLoading ? -1 : 0}
+            suppressContentEditableWarning
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
+            onFocus={handleFocus}
+            onBlur={handleBlur}
+            onInput={(e) => {
+              const value = e.currentTarget.textContent || '';
+              handleDescriptionChange(value);
+            }}
+          ></div>
         </div>
-        <div
-          ref={getFieldRef('storySummary')}
-          className="story-summary-content"
-          contentEditable={!isLoading}
-          tabIndex={isLoading ? -1 : 0}
-          suppressContentEditableWarning
-          onMouseDown={(e) => e.stopPropagation()}
-          onClick={(e) => e.stopPropagation()}
-          onFocus={handleFocus}
-          onBlur={handleBlur}
-          onInput={(e) => {
-            const value = e.currentTarget.textContent || '';
-            handleContentChange('storySummary', value);
-          }}
-        />
       </div>
 
-      {/* 口播词区域 */}
+      {/* 口播词区域 - voiceoverScript 支持多语言 */}
       {isExpanded && (
         <div className="voiceover-section">
           <div
-            ref={getFieldRef('voiceoverScript')}
+            ref={getFieldRef('voiceover')}
             className="voiceover-content"
             contentEditable={!isLoading}
             tabIndex={isLoading ? -1 : 0}
@@ -203,9 +269,9 @@ const CreativeBriefComponent: React.FC<CreativeBriefComponentProps> = ({ compone
             onBlur={handleBlur}
             onInput={(e) => {
               const value = e.currentTarget.textContent || '';
-              handleContentChange('voiceoverScript', value);
+              handleVoiceoverChange(value);
             }}
-          />
+          ></div>
         </div>
       )}
 

@@ -16,20 +16,13 @@ export interface BaseComponentContent {
   [key: string]: unknown;
 }
 
-// 创意简报语言数据
-export interface CreativeBriefLanguageData {
-  briefId: string; // 简报ID
-  title: string; // 简报标题
-  storySummaryTitle: string; // 故事概要标题
-  storySummary: string; // 故事概要
-  voiceoverScript: string; // 口播词（可以包含换行符）
-}
-
 // 创意简报组件内容
 export interface CreativeBriefContent extends BaseComponentContent {
-  // 多语言数据支持
-  defaultLanguageData: CreativeBriefLanguageData; // 默认语言数据（通常是中文）
-  targetLanguageData: CreativeBriefLanguageData; // 目标语言数据（通常是英文）
+  description: string; // 简报描述（Story Summary 区域）
+  voiceoverScript: {
+    defaultLanguageText: string; // 默认语言口播词（通常是中文）
+    targetLanguageText: string; // 目标语言口播词（通常是英文）
+  };
 }
 
 // 分镜脚本组件内容
@@ -89,6 +82,7 @@ export interface Component {
     agentNodeId?: string; // AI Agent 节点ID，用于在 Agent 面板中定位
     isLoading?: boolean; // 是否处于加载状态
     loadingStartTime?: number; // loading 开始时间（用于计算最小 loading 显示时间）
+    title?: string; // 组件标题（来自 display.content.append 事件的 content.title）
   };
 }
 

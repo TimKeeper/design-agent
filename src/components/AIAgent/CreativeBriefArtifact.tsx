@@ -61,13 +61,8 @@ const CreativeBriefArtifact: React.FC<CreativeBriefArtifactProps> = ({
                 <polyline points="14 2 14 8 20 8" stroke="#FF9F4D" strokeWidth="2" />
               </svg>
             </div>
-            <div>
-              <div className="text-white text-base font-semibold">
-                {agentPanelData.name}
-              </div>
-              <div className="text-white/80 text-sm">
-                {data.defaultLanguageData?.briefId || data.targetLanguageData?.briefId}
-              </div>
+            <div className="text-white text-base font-semibold">
+              {agentPanelData.name}
             </div>
           </div>
 

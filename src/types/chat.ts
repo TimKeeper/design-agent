@@ -75,25 +75,12 @@ export interface UpdateStepStatusPayload {
 
 // 创意简报数据结构
 export interface CreativeBriefData {
-  // 默认语言对应的数据
-  defaultLanguageData: {
-    briefId: string; // 简报ID，如 HM-CB-001
-    title: string; // 简报标题，如"荒漠求生主题简报"
-    storySummaryTitle: string; // 故事概要标题
 
-    // 核心内容
-    storySummary: string; // 故事概要
-    voiceoverScript: string; // 口播词
-  };
-
-  // 目标语言对应的数据
-  targetLanguageData: {
-    briefId: string;
-    title: string;
-    storySummaryTitle: string;
-    storySummary: string;
-    voiceoverScript: string;
-  };
+  description: string; // 简报描述
+  voiceoverScript: {
+    defaultLanguageText: string; // 默认语言口播词
+    targetLanguageText: string; // 目标语言口播词
+  }
 
   // agent panel 相关数据
   agentPanelData?: {

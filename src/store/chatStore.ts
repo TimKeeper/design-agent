@@ -452,7 +452,7 @@ export const useChatStore = create<ChatStore>((set, get) => {
         if (serverMessage.event === 'display.content.append') {
           const payload = serverMessage.payload as {
             streamState?: 'streaming' | 'completed';
-            content?: { contentId?: string; type?: string; text?: string; artifactType?: string };
+            content?: { contentId?: string; type?: string; text?: string; artifactType?: string; title?: string };
           };
 
           if (payload.content?.type === 'text' && payload.content.contentId) {
@@ -598,7 +598,8 @@ export const useChatStore = create<ChatStore>((set, get) => {
             // 在画布上创建 loading 组件
             const artifactType = payload.content.artifactType || 'Markdown';
             const agentNodeId = payload.content.contentId || `artifact-${Date.now()}`;
-            useCanvasStore.getState().addLoadingArtifactComponent(artifactType, agentNodeId);
+            const title = payload.content.title || ''; // 获取 title
+            useCanvasStore.getState().addLoadingArtifactComponent(artifactType, agentNodeId, title);
 
             // 记录 artifact 占位符的创建时间（用于延迟显示真实数据）
             const artifactTimingMap = (window as any).__artifactTimingMap || {};

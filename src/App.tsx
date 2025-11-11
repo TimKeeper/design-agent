@@ -35,10 +35,7 @@ function App() {
         const { components } = useCanvasStore.getState();
         // 如果加载的数据中没有组件，则初始化默认数据
         if (!components || components.length === 0) {
-          console.log('No components in server data, initializing default');
           initializeDefaultData();
-        } else {
-          console.log('Loaded', components.length, 'components from server');
         }
       } catch (error) {
         console.error('Failed to load from server, initializing default:', error);

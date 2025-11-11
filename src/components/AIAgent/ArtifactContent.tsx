@@ -6,7 +6,7 @@ interface ArtifactContentProps {
   artifactId: string;
   type?: string;
   title?: string;
-  data?: Record<string, unknown> | null;
+  data?: CreativeBriefData | Record<string, unknown> | null;
   usage?: number;
   isLoading?: boolean;
 }
@@ -20,11 +20,24 @@ const ArtifactContent: React.FC<ArtifactContentProps> = ({
   isLoading = false
 }) => {
   if (isLoading || !data) {
+    // 根据类型显示不同的加载文本
+    let loadingText = '加载中...';
+    if (type === 'CreativeBrief') {
+      loadingText = '正在生成创意简报...';
+    } else if (type === 'StoryBoard') {
+      loadingText = '正在生成分镜脚本...';
+    } else if (type?.includes('report')) {
+      loadingText = '正在生成分析报告...';
+    }
+
     return (
       <div className="artifact-loading flex items-center justify-center p-8 rounded-lg bg-gray-50 border border-gray-200">
-        <div className="flex flex-col items-center gap-2">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent"></div>
-          <span className="text-sm text-gray-500">加载中...</span>
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-blue-500 border-t-transparent"></div>
+          <div className="flex flex-col items-center gap-1">
+            <span className="text-sm font-medium text-gray-700">{loadingText}</span>
+            {type && <span className="text-xs text-gray-400">类型: {type}</span>}
+          </div>
         </div>
       </div>
     );
@@ -44,13 +57,14 @@ const ArtifactContent: React.FC<ArtifactContentProps> = ({
     }
 
     if (type === 'product_analysis_report' || type?.includes('report')) {
-      // 产品分析报告
-      const imageUrl = data.imageUrl as string | undefined;
-      const keyFeatures = data.keyFeatures as string[] | undefined;
-      const targetAudience = data.targetAudience as string | undefined;
-      const designStyle = data.designStyle as string | undefined;
-      const sellingPoints = data.sellingPoints as string[] | undefined;
-      const summary = data.summary as string | undefined;
+      // 产品分析报告 - 使用 Record<string, unknown> 类型
+      const reportData = data as Record<string, unknown> | undefined;
+      const imageUrl = reportData?.imageUrl as string | undefined;
+      const keyFeatures = reportData?.keyFeatures as string[] | undefined;
+      const targetAudience = reportData?.targetAudience as string | undefined;
+      const designStyle = reportData?.designStyle as string | undefined;
+      const sellingPoints = reportData?.sellingPoints as string[] | undefined;
+      const summary = reportData?.summary as string | undefined;
 
       return (
         <div className="artifact-report rounded-lg border border-gray-200 bg-white overflow-hidden">

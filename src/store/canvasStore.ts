@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Component, CanvasData, EditState, Position, Size, ComponentType, BaseComponentContent, CreativeBriefContent, StoryBoardContent, MarkdownContent, TextContent } from '../types';
+import { Component, CanvasData, EditState, Position, Size, ComponentType, BaseComponentContent, CreativeBriefContent, StoryBoardContent, MarkdownContent, TextContent, ImageContent, VideoContent } from '../types';
 import * as api from '../services/api';
 
 interface HistoryState {
@@ -41,6 +41,8 @@ interface CanvasStore {
   
   // AI Agent 操作
   addComponentFromAI: (type: ComponentType, content: BaseComponentContent, position?: Position, size?: Size, agentNodeId?: string) => string;
+  addLoadingArtifactComponent: (artifactType: string, agentNodeId: string, position?: Position) => string;
+  updateArtifactComponent: (agentNodeId: string, content: BaseComponentContent) => void;
   locateComponentByAgentId: (agentNodeId: string) => void;
   
   // 复制/粘贴操作
@@ -263,9 +265,9 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
               ...updates,
               metadata: {
                 ...comp.metadata,
+                ...updates.metadata, // 合并 updates 中的 metadata 字段
                 createdAt: comp.metadata?.createdAt || new Date().toISOString(),
                 updatedAt: new Date().toISOString(),
-                aiGenerated: comp.metadata?.aiGenerated || false,
               },
             }
           : comp
@@ -406,6 +408,108 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
     return component.id; // 返回组件 ID
   },
 
+  // 添加 loading 状态的 artifact 组件
+  addLoadingArtifactComponent: (artifactType, agentNodeId, position) => {
+
+    const defaultPosition: Position = position || {
+      x: Math.random() * 500 + 100,
+      y: Math.random() * 500 + 100,
+    };
+
+    // 创建 loading 状态的内容
+    let loadingContent: CreativeBriefContent | MarkdownContent;
+    const componentType: ComponentType = artifactType === 'CreativeBrief' ? 'CreativeBrief' : 'Markdown';
+
+    if (artifactType === 'CreativeBrief') {
+      loadingContent = {
+        defaultLanguageData: {
+          briefId: '',
+          title: 'Loading...',
+          storySummaryTitle: 'Loading...',
+          storySummary: '',
+          voiceoverScript: '',
+        },
+        targetLanguageData: {
+          briefId: '',
+          title: 'Loading...',
+          storySummaryTitle: 'Loading...',
+          storySummary: '',
+          voiceoverScript: '',
+        },
+      } as CreativeBriefContent;
+    } else {
+      loadingContent = {
+        markdown: 'Loading...',
+      } as MarkdownContent;
+    }
+
+    const defaultSize: Size = {
+      width: artifactType === 'CreativeBrief' ? 560 : 600,
+      height: artifactType === 'CreativeBrief' ? 104 : 400,
+    };
+
+    const component: Component = {
+      id: `comp-${componentType}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      type: componentType,
+      position: defaultPosition,
+      size: defaultSize,
+      content: loadingContent,
+      metadata: {
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        aiGenerated: true,
+        agentNodeId,
+        isLoading: true, // 标记为 loading 状态
+        loadingStartTime: Date.now(), // 记录 loading 开始时间
+      },
+    };
+
+    get().addComponent(component);
+    return component.id;
+  },
+
+  // 通过 agentNodeId 更新 artifact 组件数据
+  updateArtifactComponent: (agentNodeId, content) => {
+    const { components } = get();
+
+    const targetComponent = components.find(
+      (comp) => comp.metadata?.agentNodeId === agentNodeId
+    );
+
+    if (targetComponent) {
+      const loadingStartTime = (targetComponent.metadata as { loadingStartTime?: number })?.loadingStartTime;
+      const now = Date.now();
+      const minLoadingDuration = 500; // 最小 loading 显示时间（毫秒）
+
+      // 计算已经显示 loading 的时间
+      const loadingDuration = loadingStartTime ? now - loadingStartTime : minLoadingDuration;
+
+      // 如果 loading 显示时间不足，延迟更新
+      const delay = Math.max(0, minLoadingDuration - loadingDuration);
+
+      const doUpdate = () => {
+        get().updateComponent(targetComponent.id, {
+          content: content as CreativeBriefContent | StoryBoardContent | MarkdownContent | ImageContent | VideoContent | TextContent,
+          metadata: {
+            createdAt: targetComponent.metadata?.createdAt || new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            aiGenerated: targetComponent.metadata?.aiGenerated,
+            agentNodeId: targetComponent.metadata?.agentNodeId,
+            isLoading: false, // 取消 loading 状态
+          },
+        });
+      };
+
+      if (delay > 0) {
+        setTimeout(doUpdate, delay);
+      } else {
+        doUpdate();
+      }
+    } else {
+      console.warn('[CanvasStore] Component not found for agentNodeId:', agentNodeId);
+    }
+  },
+
   // 通过 agentNodeId 定位组件
   locateComponentByAgentId: (agentNodeId) => {
     const { components, setSelectedComponent, setCanvasPan, canvasZoom } = get();
@@ -487,87 +591,85 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
 
   // 初始化默认数据（强制初始化，不检查已有组件）
   initializeDefaultData: () => {
-    const now = new Date().toISOString();
+    // // 创建示例创意简报组件
+    // const briefComponent: Component = {
+    //   id: 'comp-brief-001',
+    //   type: 'CreativeBrief',
+    //   position: { x: 100, y: 100 },
+    //   size: { width: 560, height: 320 },
+    //   content: {
+    //     defaultLanguageData: {
+    //       briefId: 'HM-CB-002',
+    //       title: '饮品广告主题简报',
+    //       storySummaryTitle: '气泡饮料创意方案',
+    //       storySummary:
+    //         '这一瞬间被定格在时光之中，仿佛一切都在轻快地跳跃着。气泡飞舞，色彩闪耀，每一口饮品都诉说着欢乐与清爽的故事。',
+    //       voiceoverScript:
+    //         '轻轻一口，气泡在舌尖跳舞。\n\n' +
+    //         '甜与酸的完美平衡，就像生活中的小确幸。\n\n' +
+    //         '第一口让你微笑，第二口让你思考，第三口让你爱上它。'
+    //     },
+    //     targetLanguageData: {
+    //       briefId: 'HM-CB-002',
+    //       title: 'Beverage Advertising Brief',
+    //       storySummaryTitle: 'Sparkling drink creative concept',
+    //       storySummary:
+    //         'A refreshing moment captured in time. The bubbles dance, the colors shine, and every sip tells a story of joy and refreshment.',
+    //       voiceoverScript:
+    //         'Take a gentle sip, feel the bubbles dance on your tongue.\n\n' +
+    //         'The perfect balance of sweet and sour, like little moments of happiness in life.\n\n' +
+    //         'The first sip makes you smile, the second makes you think, the third makes you fall in love.'
+    //     }
+    //   },
+    //   metadata: {
+    //     createdAt: now,
+    //     updatedAt: now,
+    //     aiGenerated: false,
+    //   },
+    // };
 
-    // 创建示例创意简报组件
-    const briefComponent: Component = {
-      id: 'comp-brief-001',
-      type: 'CreativeBrief',
-      position: { x: 100, y: 100 },
-      size: { width: 560, height: 320 },
-      content: {
-        defaultLanguageData: {
-          briefId: 'HM-CB-002',
-          title: '饮品广告主题简报',
-          storySummaryTitle: '气泡饮料创意方案',
-          storySummary:
-            '这一瞬间被定格在时光之中，仿佛一切都在轻快地跳跃着。气泡飞舞，色彩闪耀，每一口饮品都诉说着欢乐与清爽的故事。',
-          voiceoverScript:
-            '轻轻一口，气泡在舌尖跳舞。\n\n' +
-            '甜与酸的完美平衡，就像生活中的小确幸。\n\n' +
-            '第一口让你微笑，第二口让你思考，第三口让你爱上它。'
-        },
-        targetLanguageData: {
-          briefId: 'HM-CB-002',
-          title: 'Beverage Advertising Brief',
-          storySummaryTitle: 'Sparkling drink creative concept',
-          storySummary:
-            'A refreshing moment captured in time. The bubbles dance, the colors shine, and every sip tells a story of joy and refreshment.',
-          voiceoverScript:
-            'Take a gentle sip, feel the bubbles dance on your tongue.\n\n' +
-            'The perfect balance of sweet and sour, like little moments of happiness in life.\n\n' +
-            'The first sip makes you smile, the second makes you think, the third makes you fall in love.'
-        }
-      },
-      metadata: {
-        createdAt: now,
-        updatedAt: now,
-        aiGenerated: false,
-      },
-    };
+    // // 创建示例分镜脚本组件
+    // const storyboardComponent: Component = {
+    //   id: 'comp-storyboard-001',
+    //   type: 'StoryBoard',
+    //   position: { x: 600, y: 100 },
+    //   size: { width: 650, height: 500 },
+    //   content: {
+    //     scriptId: 'S0001',
+    //     segments: [
+    //       {
+    //         timeRange: '0-3s',
+    //         title: '钩子',
+    //         storySummary: '女生从电梯里走出来,手拎着东西,一边打字一边走路,mix出现女孩发的消息。',
+    //         visuals: '第一视角,旧支架上的手机在过减速带时飞出,掉在脚垫上',
+    //         problemHighlight: '第一视角,驾驶中。一个廉价感十足的旧日手机支架夹着手机。车辆经过一个减速带,手机"啪"一声从支架上飞出,掉在副驾脚垫上。',
+    //       },
+    //       {
+    //         timeRange: '4-7s',
+    //         title: '介绍痛点',
+    //         storySummary: '女孩被左脚绊倒了右脚,开始往前摔倒,背景开始进入平行宇宙切换。',
+    //         visuals: '女生摔倒瞬间,手机从手中滑落',
+    //         problemHighlight: '第一视角,驾驶中。一个廉价感十足的旧日手机支架夹着手机。车辆经过一个减速带,手机"啪"一声从支架上飞出,掉在副驾脚垫上。',
+    //       },
+    //       {
+    //         timeRange: '8-13s',
+    //         title: '展示产品',
+    //         storySummary: '回到原宇宙,女孩倒在了地上,手稳稳拿着牛奶保持不落,特写牛奶品牌。',
+    //         visuals: '产品特写,展示新手机支架的稳定性和多功能性',
+    //         problemHighlight: '第一视角,驾驶中。一个廉价感十足的旧日手机支架夹着手机。车辆经过一个减速带,手机"啪"一声从支架上飞出,掉在副驾脚垫上。',
+    //       },
+    //     ],
+    //   },
+    //   metadata: {
+    //     createdAt: now,
+    //     updatedAt: now,
+    //     aiGenerated: false,
+    //   },
+    // };
 
-    // 创建示例分镜脚本组件
-    const storyboardComponent: Component = {
-      id: 'comp-storyboard-001',
-      type: 'StoryBoard',
-      position: { x: 600, y: 100 },
-      size: { width: 650, height: 500 },
-      content: {
-        scriptId: 'S0001',
-        segments: [
-          {
-            timeRange: '0-3s',
-            title: '钩子',
-            storySummary: '女生从电梯里走出来,手拎着东西,一边打字一边走路,mix出现女孩发的消息。',
-            visuals: '第一视角,旧支架上的手机在过减速带时飞出,掉在脚垫上',
-            problemHighlight: '第一视角,驾驶中。一个廉价感十足的旧日手机支架夹着手机。车辆经过一个减速带,手机"啪"一声从支架上飞出,掉在副驾脚垫上。',
-          },
-          {
-            timeRange: '4-7s',
-            title: '介绍痛点',
-            storySummary: '女孩被左脚绊倒了右脚,开始往前摔倒,背景开始进入平行宇宙切换。',
-            visuals: '女生摔倒瞬间,手机从手中滑落',
-            problemHighlight: '第一视角,驾驶中。一个廉价感十足的旧日手机支架夹着手机。车辆经过一个减速带,手机"啪"一声从支架上飞出,掉在副驾脚垫上。',
-          },
-          {
-            timeRange: '8-13s',
-            title: '展示产品',
-            storySummary: '回到原宇宙,女孩倒在了地上,手稳稳拿着牛奶保持不落,特写牛奶品牌。',
-            visuals: '产品特写,展示新手机支架的稳定性和多功能性',
-            problemHighlight: '第一视角,驾驶中。一个廉价感十足的旧日手机支架夹着手机。车辆经过一个减速带,手机"啪"一声从支架上飞出,掉在副驾脚垫上。',
-          },
-        ],
-      },
-      metadata: {
-        createdAt: now,
-        updatedAt: now,
-        aiGenerated: false,
-      },
-    };
-
-    set({
-      components: [briefComponent, storyboardComponent],
-    });
+    // set({
+    //   components: [briefComponent, storyboardComponent],
+    // });
     
     // 立即保存到服务端
     get().saveToServer().catch(error => {

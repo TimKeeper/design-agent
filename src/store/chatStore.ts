@@ -8,6 +8,7 @@ import { chatWsService } from '../services/chatWsService';
 import { chatMessageService } from '../services/chatMessageService';
 import { chatLocalStorage } from '../services/chatLocalStorage';
 import { useCanvasStore } from './canvasStore';
+import { BaseComponentContent } from '../types';
 import {
   UnifiedMessage,
   WebSocketClientMessage,
@@ -594,6 +595,16 @@ export const useChatStore = create<ChatStore>((set, get) => {
             const messages = state.messagesByChat[chatId] || [];
             const newMessages = [...messages, serverMessage];
 
+            // 在画布上创建 loading 组件
+            const artifactType = payload.content.artifactType || 'Markdown';
+            const agentNodeId = payload.content.contentId || `artifact-${Date.now()}`;
+            useCanvasStore.getState().addLoadingArtifactComponent(artifactType, agentNodeId);
+
+            // 记录 artifact 占位符的创建时间（用于延迟显示真实数据）
+            const artifactTimingMap = (window as any).__artifactTimingMap || {};
+            artifactTimingMap[agentNodeId] = Date.now();
+            (window as any).__artifactTimingMap = artifactTimingMap;
+
             set((state: ChatStore) => {
               syncMessagesToLocalStorage(chatId, newMessages);
               return {
@@ -622,7 +633,7 @@ export const useChatStore = create<ChatStore>((set, get) => {
             };
           });
         } else if (serverMessage.event === 'update.artifact.data') {
-          // Artifact 数据更新
+          // Artifact 数据更新 - 作为独立消息添加，不修改原来的占位符
           const payload = serverMessage.payload as {
             content?: {
               contentId?: string;
@@ -632,24 +643,28 @@ export const useChatStore = create<ChatStore>((set, get) => {
             }
           };
           const chatId = serverMessage.metadata.chatId;
-          const messages = state.messagesByChat[chatId] || [];
 
-          // 查找对应的 artifact 占位符消息并更新
-          const artifactIndex = messages.findIndex(
-            (msg: UnifiedMessage) =>
-              msg.event === 'display.content.append' &&
-              (msg.payload as { content?: { contentId?: string } }).content?.contentId === payload.content?.contentId
-          );
+          // 计算需要延迟的时间（确保 loading 至少显示 500ms）
+          const agentNodeId = payload.content?.contentId;
+          const artifactTimingMap = (window as any).__artifactTimingMap || {};
+          const placeholderCreatedTime = artifactTimingMap[agentNodeId || ''];
+          const now = Date.now();
+          const minLoadingDuration = 500;
+          const loadingDuration = placeholderCreatedTime ? now - placeholderCreatedTime : minLoadingDuration;
+          const delay = Math.max(0, minLoadingDuration - loadingDuration);
 
-          if (artifactIndex !== -1) {
-            const newMessages = [...messages];
-            newMessages[artifactIndex] = {
-              ...newMessages[artifactIndex],
-              payload: {
-                ...newMessages[artifactIndex].payload,
-                ...serverMessage.payload,
-              },
-            };
+          const addDataMessage = () => {
+            // 将 update.artifact.data 作为独立消息添加
+            const currentMessages = get().messagesByChat[chatId] || [];
+            const newMessages = [...currentMessages, serverMessage];
+
+            // 更新画布上的组件数据
+            if (payload.content?.contentId && payload.content?.data) {
+              useCanvasStore.getState().updateArtifactComponent(
+                payload.content.contentId,
+                payload.content.data as BaseComponentContent
+              );
+            }
 
             set((state: ChatStore) => {
               syncMessagesToLocalStorage(chatId, newMessages);
@@ -661,19 +676,12 @@ export const useChatStore = create<ChatStore>((set, get) => {
                 currentMessages: state.currentChatId === chatId ? newMessages : state.currentMessages,
               };
             });
+          };
+
+          if (delay > 0) {
+            setTimeout(addDataMessage, delay);
           } else {
-            // 如果没有找到占位符，直接添加
-            const newMessages = [...messages, serverMessage];
-            set((state: ChatStore) => {
-              syncMessagesToLocalStorage(chatId, newMessages);
-              return {
-                messagesByChat: {
-                  ...state.messagesByChat,
-                  [chatId]: newMessages,
-                },
-                currentMessages: state.currentChatId === chatId ? newMessages : state.currentMessages,
-              };
-            });
+            addDataMessage();
           }
         } else if (serverMessage.event === 'update.step.status') {
           // 步骤状态更新（用于更新 plan 中的步骤）

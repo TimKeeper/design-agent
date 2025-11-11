@@ -19,6 +19,7 @@ const CreativeBriefComponent: React.FC<CreativeBriefComponentProps> = ({ compone
   const fieldRefsMap = useRef<Map<string, HTMLDivElement>>(new Map()); // 存储每个字段的 ref
 
   const isComponentEditing = editState.mode === 'editing' && editState.editingComponentId === component.id;
+  const isLoading = component.metadata?.isLoading || false;
 
   // 获取当前显示的语言数据
   const currentData = useTargetLanguage ? content.targetLanguageData : content.defaultLanguageData;
@@ -144,7 +145,14 @@ const CreativeBriefComponent: React.FC<CreativeBriefComponentProps> = ({ compone
   };
 
   return (
-    <div className="creative-brief-container">
+    <div className={`creative-brief-container ${isLoading ? 'loading' : ''}`}>
+      {isLoading && (
+        <div className="loading-overlay">
+          <div className="loading-spinner"></div>
+          <div className="loading-text">正在生成创意简报...</div>
+        </div>
+      )}
+
       {/* 标题 */}
       <div className="creative-brief-header">
         <h3 className="creative-brief-title">
@@ -166,8 +174,8 @@ const CreativeBriefComponent: React.FC<CreativeBriefComponentProps> = ({ compone
         <div
           ref={getFieldRef('storySummary')}
           className="story-summary-content"
-          contentEditable
-          tabIndex={0}
+          contentEditable={!isLoading}
+          tabIndex={isLoading ? -1 : 0}
           suppressContentEditableWarning
           onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => e.stopPropagation()}
@@ -186,8 +194,8 @@ const CreativeBriefComponent: React.FC<CreativeBriefComponentProps> = ({ compone
           <div
             ref={getFieldRef('voiceoverScript')}
             className="voiceover-content"
-            contentEditable
-            tabIndex={0}
+            contentEditable={!isLoading}
+            tabIndex={isLoading ? -1 : 0}
             suppressContentEditableWarning
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}

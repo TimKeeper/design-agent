@@ -74,6 +74,7 @@ export function convertToRenderableMessage(message: UnifiedMessage): RenderableM
           content: {
             artifactId: artifactPayload.content.contentId,
             artifactType: artifactPayload.content.artifactType,
+            artifactTitle: artifactPayload.content.title,
             artifactData: null, // 初始为 null，等待 update.artifact.data 更新
           },
         };
@@ -151,30 +152,56 @@ export function mergeMessages(messages: UnifiedMessage[]): RenderableMessage[] {
   const renderableMessages: RenderableMessage[] = [];
   const artifactMap = new Map<string, RenderableMessage>(); // artifactId -> artifact message
   const planMap = new Map<string, RenderableMessage>(); // jobId -> plan message
-  
+
   for (const msg of messages) {
     const renderable = convertToRenderableMessage(msg);
-    
-    // 处理 artifact 数据更新
+
+    // 处理 artifact 相关消息
     if (renderable.renderType === 'artifact' && renderable.content?.artifactId) {
       const artifactId = renderable.content.artifactId;
       const existing = artifactMap.get(artifactId);
-      
-      if (existing && renderable.content.artifactData) {
-        // 更新现有 artifact 的数据
-        existing.content = {
-          ...existing.content,
-          ...renderable.content,
-        };
-        continue; // 不添加新消息，而是更新现有的
-      } else if (!existing) {
-        // 新的 artifact 占位符
-        artifactMap.set(artifactId, renderable);
-        renderableMessages.push(renderable);
+
+      // 如果当前消息有数据（来自 update.artifact.data）
+      if (renderable.content.artifactData) {
+        if (existing) {
+          // 更新现有 artifact 占位符的数据
+          const updatedArtifact = {
+            ...existing,
+            content: {
+              ...existing.content,
+              artifactData: renderable.content.artifactData,
+              artifactUsage: renderable.content.artifactUsage,
+            },
+          };
+          artifactMap.set(artifactId, updatedArtifact);
+
+          // 找到并替换 renderableMessages 中的对应消息
+          const index = renderableMessages.findIndex(
+            (msg) => msg.renderType === 'artifact' && msg.content?.artifactId === artifactId
+          );
+          if (index !== -1) {
+            renderableMessages[index] = updatedArtifact;
+          }
+          continue; // 不添加 update.artifact.data 消息本身
+        } else {
+          // 没有占位符但有数据（异常情况），直接显示数据
+          artifactMap.set(artifactId, renderable);
+          renderableMessages.push(renderable);
+          continue;
+        }
+      } else {
+        // 当前消息没有数据（来自 display.content.append）
+        if (!existing) {
+          // 新的 artifact 占位符
+          artifactMap.set(artifactId, renderable);
+          renderableMessages.push(renderable);
+          continue;
+        }
+        // 如果已存在，忽略重复的占位符
         continue;
       }
     }
-    
+
     // 处理步骤状态更新（更新 plan 中的步骤）
     if (msg.event === 'update.step.status' && msg.source === 'server') {
       const stepPayload = msg.payload as {

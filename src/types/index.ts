@@ -87,6 +87,8 @@ export interface Component {
     updatedAt: string;
     aiGenerated?: boolean;
     agentNodeId?: string; // AI Agent 节点ID，用于在 Agent 面板中定位
+    isLoading?: boolean; // 是否处于加载状态
+    loadingStartTime?: number; // loading 开始时间（用于计算最小 loading 显示时间）
   };
 }
 

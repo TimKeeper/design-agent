@@ -91,12 +91,34 @@ export interface CreativeBriefData {
   
 }
 
+export interface StoryBoardSegment {
+  // 头部信息
+  index: number;                 // 1,2,3,4...
+  timeRange: string;             // "0–3s"
+  label?: string;                // "Problem Hook" 等
+  // 内容区块
+  visuals: string;               // 画面描述
+  voiceover: {
+    defaultLanguageText: string; // 默认语言口播词
+    targetLanguageText: string;  // 目标语言口播词
+  };
+  keyAction: string;             // 关键动作
+  shooting: string;  // 机位/镜头信息
+  sound: string;              // 音效/音乐
+  notes?: string;
+}
+
+// 分镜脚本数据结构
+export interface StoryBoardData {
+  segments: StoryBoardSegment[];
+}
+
 export interface UpdateArtifactDataPayload {
   content: {
     contentId: string;
     artifactType: ArtifactType;
     usage: number;
-    data: CreativeBriefData | Record<string, unknown>;
+    data: CreativeBriefData | StoryBoardData | Record<string, unknown>;
   }
 }
 

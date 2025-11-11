@@ -1,4 +1,4 @@
-.editable-content {
+/* .editable-content {
   position: relative;
 }
 
@@ -56,43 +56,12 @@
 
 .storyboard-header {
   padding: 8px 0;
-  border-bottom: 1px solid #e5e7eb;
-  margin-bottom: 12px;
 }
 
 .script-id {
   font-size: 14px;
   font-weight: 600;
   color: #1f2937;
-}
-
-.segments-container {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.segment-card {
-  padding: 12px;
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-}
-
-.segment-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.segment-time {
-  font-size: 12px;
-  font-weight: 600;
-  color: #3b82f6;
-  padding: 2px 6px;
-  background: #dbeafe;
-  border-radius: 4px;
 }
 
 .segment-title {
@@ -104,4 +73,4 @@
 .segment-content {
   margin-top: 8px;
 }
-
+ */

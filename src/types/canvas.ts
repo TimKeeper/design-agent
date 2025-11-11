@@ -26,17 +26,23 @@ export interface CreativeBriefContent extends BaseComponentContent {
 }
 
 // 分镜脚本组件内容
-export interface StoryBoardSegment {
-  timeRange: string;
-  title: string;
-  storySummary: string;
-  visuals?: string;
-  problemHighlight?: string;
-}
-
+// 注意：StoryBoardSegment 的完整定义在 chat.ts 中
+// 这里的 StoryBoardContent 直接使用 segments 数组
 export interface StoryBoardContent extends BaseComponentContent {
-  segments: StoryBoardSegment[];
-  scriptId?: string;
+  segments: Array<{
+    index: number;
+    timeRange: string;
+    label?: string;
+    visuals: string;
+    voiceover: {
+      defaultLanguageText: string;
+      targetLanguageText: string;
+    };
+    keyAction: string;
+    shooting: string;
+    sound: string;
+    notes?: string;
+  }>;
 }
 
 // Markdown 组件内容

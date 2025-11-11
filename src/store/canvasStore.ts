@@ -584,74 +584,106 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
 
   // 初始化默认数据（强制初始化，不检查已有组件）
   initializeDefaultData: () => {
-    // const now = new Date().toISOString();
-    // // 创建示例创意简报组件
-    // const briefComponent: Component = {
-    //   id: 'comp-brief-001',
-    //   type: 'CreativeBrief',
-    //   position: { x: 100, y: 100 },
-    //   size: { width: 560, height: 320 },
-    //   content: {
-    //     description: '这一瞬间被定格在时光之中，仿佛一切都在轻快地跳跃着。气泡飞舞，色彩闪耀，每一口饮品都诉说着欢乐与清爽的故事。',
-    //     voiceoverScript: {
-    //       defaultLanguageText: '轻轻一口，气泡在舌尖跳舞。\n\n' +
-    //         '甜与酸的完美平衡，就像生活中的小确幸。\n\n' +
-    //         '第一口让你微笑，第二口让你思考，第三口让你爱上它。',
-    //       targetLanguageText: 'Take a gentle sip, feel the bubbles dance on your tongue.\n\n' +
-    //         'The perfect balance of sweet and sour, like little moments of happiness in life.\n\n' +
-    //         'The first sip makes you smile, the second makes you think, the third makes you fall in love.'
-    //     },
-    //   },
-    //   metadata: {
-    //     createdAt: now,
-    //     updatedAt: now,
-    //     aiGenerated: false,
-    //     title: '创意简报示例',
-    //   },
-    // };
+    const now = new Date().toISOString();
+    // 创建示例创意简报组件
+    const briefComponent: Component = {
+      id: 'comp-brief-001',
+      type: 'CreativeBrief',
+      position: { x: 100, y: 100 },
+      size: { width: 660, height: 320 },
+      content: {
+        description: '这一瞬间被定格在时光之中，仿佛一切都在轻快地跳跃着。气泡飞舞，色彩闪耀，每一口饮品都诉说着欢乐与清爽的故事。',
+        voiceoverScript: {
+          defaultLanguageText: '轻轻一口，气泡在舌尖跳舞。\n\n' +
+            '甜与酸的完美平衡，就像生活中的小确幸。\n\n' +
+            '第一口让你微笑，第二口让你思考，第三口让你爱上它。',
+          targetLanguageText: 'Take a gentle sip, feel the bubbles dance on your tongue.\n\n' +
+            'The perfect balance of sweet and sour, like little moments of happiness in life.\n\n' +
+            'The first sip makes you smile, the second makes you think, the third makes you fall in love.'
+        },
+      },
+      metadata: {
+        createdAt: now,
+        updatedAt: now,
+        aiGenerated: false,
+        title: '创意简报示例',
+      },
+    };
 
     // // 创建示例分镜脚本组件
-    // const storyboardComponent: Component = {
-    //   id: 'comp-storyboard-001',
-    //   type: 'StoryBoard',
-    //   position: { x: 600, y: 100 },
-    //   size: { width: 650, height: 500 },
-    //   content: {
-    //     scriptId: 'S0001',
-    //     segments: [
-    //       {
-    //         timeRange: '0-3s',
-    //         title: '钩子',
-    //         storySummary: '女生从电梯里走出来,手拎着东西,一边打字一边走路,mix出现女孩发的消息。',
-    //         visuals: '第一视角,旧支架上的手机在过减速带时飞出,掉在脚垫上',
-    //         problemHighlight: '第一视角,驾驶中。一个廉价感十足的旧日手机支架夹着手机。车辆经过一个减速带,手机"啪"一声从支架上飞出,掉在副驾脚垫上。',
-    //       },
-    //       {
-    //         timeRange: '4-7s',
-    //         title: '介绍痛点',
-    //         storySummary: '女孩被左脚绊倒了右脚,开始往前摔倒,背景开始进入平行宇宙切换。',
-    //         visuals: '女生摔倒瞬间,手机从手中滑落',
-    //         problemHighlight: '第一视角,驾驶中。一个廉价感十足的旧日手机支架夹着手机。车辆经过一个减速带,手机"啪"一声从支架上飞出,掉在副驾脚垫上。',
-    //       },
-    //       {
-    //         timeRange: '8-13s',
-    //         title: '展示产品',
-    //         storySummary: '回到原宇宙,女孩倒在了地上,手稳稳拿着牛奶保持不落,特写牛奶品牌。',
-    //         visuals: '产品特写,展示新手机支架的稳定性和多功能性',
-    //         problemHighlight: '第一视角,驾驶中。一个廉价感十足的旧日手机支架夹着手机。车辆经过一个减速带,手机"啪"一声从支架上飞出,掉在副驾脚垫上。',
-    //       },
-    //     ],
-    //   },
-    //   metadata: {
-    //     createdAt: now,
-    //     updatedAt: now,
-    //     aiGenerated: false,
-    //   },
-    // };
+    const storyboardComponent: Component = {
+      id: 'comp-storyboard-001',
+      type: 'StoryBoard',
+      position: { x: 600, y: 100 },
+      size: { width: 1440, height: 500 },
+      content: {
+        segments: [
+          {
+            index: 1,
+            timeRange: '0–3s',
+            label: 'Problem Hook',
+            visuals: '第一视角，旧支架上的手机在过减速带时飞出，掉在脚垫上',
+            voiceover: {
+              defaultLanguageText: '每次过减速带，手机都会从支架上掉下来',
+              targetLanguageText: 'Every time I go over a speed bump, my phone falls off the holder'
+            },
+            keyAction: '手机从支架掉落',
+            shooting: '第一人称视角，车内拍摄',
+            sound: '手机掉落的声音'
+          },
+          {
+            index: 2,
+            timeRange: '4–7s',
+            label: 'Heighten Tension',
+            visuals: '驾驶员频繁低头捡手机，险些发生事故',
+            voiceover: {
+              defaultLanguageText: '低头捡手机，差点就出事了',
+              targetLanguageText: 'Reaching down for the phone, I almost crashed'
+            },
+            keyAction: '驾驶员低头捡手机',
+            shooting: '侧面角度，展现危险场景',
+            sound: '急刹车音效'
+          },
+          {
+            index: 3,
+            timeRange: '8–13s',
+            label: 'Solution Reveal',
+            visuals: '展示新款手机支架，演示多种安装方式和稳定性',
+            voiceover: {
+              defaultLanguageText: '直到我发现了这款手机支架，再也不用担心手机掉落',
+              targetLanguageText: 'Until I found this phone holder, no more worrying about drops'
+            },
+            keyAction: '安装新支架并测试稳定性',
+            shooting: '产品特写+使用场景',
+            sound: '轻快的背景音乐'
+          },
+          {
+            index: 4,
+            timeRange: '14–18s',
+            label: 'CTA',
+            visuals: '展示产品购买链接和优惠信息',
+            voiceover: {
+              defaultLanguageText: '现在下单立享8折优惠，让驾驶更安全',
+              targetLanguageText: '20% off now, make your drive safer'
+            },
+            keyAction: '显示购买按钮',
+            shooting: '产品正面特写',
+            sound: '提示音效',
+            notes: '记得添加购买链接'
+          }
+        ]
+      },
+      metadata: {
+        createdAt: now,
+        updatedAt: now,
+        aiGenerated: false,
+        title: '分镜脚本示例',
+      },
+    };
 
-    // set({
-    //   components: [briefComponent, storyboardComponent],
-    // });
+    set({
+      components: [briefComponent, storyboardComponent],
+    });
     
     // 立即保存到服务端
     get().saveToServer().catch(error => {

@@ -10,7 +10,7 @@ interface CreativeBriefComponentProps {
 const CreativeBriefComponent: React.FC<CreativeBriefComponentProps> = ({ component }) => {
   const { updateComponent, editState, setEditMode } = useCanvasStore();
   const content = component.content as CreativeBriefContent;
-  const [isExpanded, setIsExpanded] = useState(true);
+  const [isExpanded, setIsExpanded] = useState(false); // 默认收起
   // 默认使用 targetLanguageData
   const [useTargetLanguage, setUseTargetLanguage] = useState(true);
   const [isEditing, setIsEditing] = useState(false);

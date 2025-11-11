@@ -82,8 +82,8 @@ export interface CreativeBriefData {
     storySummaryTitle: string; // 故事概要标题
 
     // 核心内容
-    storySummary: string; // 故事概要（英文描述）
-    voiceoverScript: string; // 口播词（中文，可以包含换行符）
+    storySummary: string; // 故事概要
+    voiceoverScript: string; // 口播词
   };
 
   // 目标语言对应的数据

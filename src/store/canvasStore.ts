@@ -372,7 +372,7 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
   addComponentFromAI: (type, content, position, size, agentNodeId) => {
     const defaultSize: Size = {
       width: type === 'CreativeBrief' ? 560 : 600,
-      height: type === 'CreativeBrief' ? 104 : 400,
+      height: type === 'CreativeBrief' ? 280 : 400, // 调整为 280，适合收起状态
     };
 
     const defaultPosition: Position = position || {
@@ -445,7 +445,7 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
 
     const defaultSize: Size = {
       width: artifactType === 'CreativeBrief' ? 560 : 600,
-      height: artifactType === 'CreativeBrief' ? 104 : 400,
+      height: artifactType === 'CreativeBrief' ? 280 : 400, // 调整为 280，适合收起状态
     };
 
     const component: Component = {

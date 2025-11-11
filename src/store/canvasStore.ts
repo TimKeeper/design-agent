@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Component, CanvasData, EditState, Position, Size, ComponentType, BaseComponentContent, CreativeBriefContent, StoryBoardContent, MarkdownContent, TextContent, ImageContent, VideoContent } from '../types';
+import { Component, CanvasData, EditState, Position, Size, ComponentType, BaseComponentContent, CreativeBriefContent, StoryBoardContent, MarkdownContent, TextContent, ImageContent, VideoContent } from '../types/canvas';
 import * as api from '../services/api';
 
 interface HistoryState {

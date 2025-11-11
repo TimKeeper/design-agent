@@ -1,4 +1,4 @@
-import { CanvasData } from '../types';
+import { CanvasData } from '../types/canvas';
 
 // Mock 数据存储（模拟服务端存储）
 const mockStorage: Map<string, CanvasData> = new Map();

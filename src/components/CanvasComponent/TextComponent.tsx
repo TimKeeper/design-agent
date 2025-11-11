@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useCanvasStore } from '../../store/canvasStore';
-import { Component, TextContent } from '../../types';
+import { Component, TextContent } from '../../types/canvas';
 import './EditableContent.css';
 import './TextComponent.css';
 

@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useCanvasStore } from '../../store/canvasStore';
-import { Component } from '../../types';
+import { Component } from '../../types/canvas';
 import CreativeBriefComponent from './CreativeBriefComponent';
 import StoryBoardComponent from './StoryBoardComponent';
 import MarkdownComponent from './MarkdownComponent';

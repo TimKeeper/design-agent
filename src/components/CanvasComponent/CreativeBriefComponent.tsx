@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useCanvasStore } from '../../store/canvasStore';
-import { Component, CreativeBriefContent, CreativeBriefLanguageData } from '../../types';
+import { Component, CreativeBriefContent, CreativeBriefLanguageData } from '../../types/canvas';
 import './CreativeBriefComponent.css';
 
 interface CreativeBriefComponentProps {

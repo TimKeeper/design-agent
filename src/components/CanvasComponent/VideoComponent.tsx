@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Component, VideoContent } from '../../types';
+import { Component, VideoContent } from '../../types/canvas';
 import './VideoComponent.css';
 
 interface VideoComponentProps {

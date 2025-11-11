@@ -1,5 +1,5 @@
 import { CreativeBriefData } from '../types/chat';
-import { CreativeBriefContent } from '../types';
+import { CreativeBriefContent } from '../types/canvas';
 
 /**
  * 将 Agent 的创意简报数据转换为画布组件内容

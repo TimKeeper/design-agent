@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Component, ImageContent } from '../../types';
+import { Component, ImageContent } from '../../types/canvas';
 import './ImageComponent.css';
 
 interface ImageComponentProps {

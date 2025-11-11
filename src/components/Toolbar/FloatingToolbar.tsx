@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { useCanvasStore } from '../../store/canvasStore';
 import { mockUploadImage, mockUploadVideo } from '../../services/mockApi';
-import { Component, ImageContent, MarkdownContent, VideoContent, TextContent } from '../../types';
+import { Component, ImageContent, MarkdownContent, VideoContent, TextContent } from '../../types/canvas';
 import './FloatingToolbar.css';
 
 interface FloatingToolbarProps {

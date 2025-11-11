@@ -1,4 +1,4 @@
-import { CanvasData } from '../types';
+import { CanvasData } from '../types/canvas';
 import {
   UnifiedMessage,
   ChatListResponse,

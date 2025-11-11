@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useCanvasStore } from '../../store/canvasStore';
-import { Component, StoryBoardContent, StoryBoardSegment } from '../../types';
+import { Component, StoryBoardContent, StoryBoardSegment } from '../../types/canvas';
 import './EditableContent.css';
 
 interface StoryBoardComponentProps {

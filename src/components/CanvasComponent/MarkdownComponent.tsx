@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useCanvasStore } from '../../store/canvasStore';
-import { Component, MarkdownContent } from '../../types';
+import { Component, MarkdownContent } from '../../types/canvas';
 import './EditableContent.css';
 import './MarkdownComponent.css';
 

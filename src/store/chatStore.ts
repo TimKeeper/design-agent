@@ -8,7 +8,7 @@ import { chatWsService } from '../services/chatWsService';
 import { chatMessageService } from '../services/chatMessageService';
 import { chatLocalStorage } from '../services/chatLocalStorage';
 import { useCanvasStore } from './canvasStore';
-import { BaseComponentContent } from '../types';
+import { BaseComponentContent } from '../types/canvas';
 import {
   UnifiedMessage,
   WebSocketClientMessage,

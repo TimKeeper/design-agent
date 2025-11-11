@@ -4,7 +4,7 @@ import AIAgentPanel from './components/AIAgent/AIAgentPanel';
 import FloatingToolbar from './components/Toolbar/FloatingToolbar';
 import ContextMenu, { ContextMenuItem } from './components/ContextMenu/ContextMenu';
 import { useCanvasStore } from './store/canvasStore';
-import { Component } from './types';
+import { Component } from './types/canvas';
 import './App.css';
 
 function App() {

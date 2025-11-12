@@ -17,7 +17,7 @@ export type ServerEvent =
 
 export type UserCommandExecuteType = 'cancel' | 'retry' | 'stop';
 
-export type ArtifactType = 'CreativeBrief' | 'StoryBoard';
+export type ArtifactType = 'CreativeBrief' | 'StoryBoard' | 'StoryBoardVideo';
 
 // Payload 类型定义
 export interface UserMessageSendPayload {
@@ -119,12 +119,26 @@ export interface StoryBoardData {
   };
 }
 
+// 分镜视频数据结构
+export interface StoryBoardVideoData {
+  videoList: {
+    src: string; // 视频URL
+    alt?: string; // 视频描述
+    fit?: 'contain' | 'cover' | 'fill' | 'none' | 'scale-down'; // 视频适配方式
+  }[];
+  agentPanelData?: {
+    title: string;
+    name: string;
+    nextStep?: string;
+  };
+}
+
 export interface UpdateArtifactDataPayload {
   content: {
     contentId: string;
     artifactType: ArtifactType;
     usage: number;
-    data: CreativeBriefData | StoryBoardData | Record<string, unknown>;
+    data: CreativeBriefData | StoryBoardData | StoryBoardVideoData | Record<string, unknown>;
   }
 }
 

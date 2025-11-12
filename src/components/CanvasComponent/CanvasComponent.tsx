@@ -3,6 +3,7 @@ import { useCanvasStore } from '../../store/canvasStore';
 import { Component } from '../../types/canvas';
 import CreativeBriefComponent from './CreativeBriefComponent';
 import StoryBoardComponent from './StoryBoardComponent';
+import StoryBoardVideoComponent from './StoryBoardVideoComponent';
 import MarkdownComponent from './MarkdownComponent';
 import ImageComponent from './ImageComponent';
 import VideoComponent from './VideoComponent';
@@ -170,6 +171,8 @@ const CanvasComponent: React.FC<CanvasComponentProps> = ({ component, onShowCont
         return <CreativeBriefComponent component={component} />;
       case 'StoryBoard':
         return <StoryBoardComponent component={component} />;
+      case 'StoryBoardVideo':
+        return <StoryBoardVideoComponent component={component} />;
       case 'Markdown':
         return <MarkdownComponent component={component} />;
       case 'Image':

@@ -1,5 +1,5 @@
 // 组件类型
-export type ComponentType = 'CreativeBrief' | 'StoryBoard' | 'Markdown' | 'Image' | 'Video' | 'Text';
+export type ComponentType = 'CreativeBrief' | 'StoryBoard' | 'StoryBoardVideo' | 'Markdown' | 'Image' | 'Video' | 'Text';
 
 // 组件位置和大小
 export interface Position {
@@ -45,6 +45,15 @@ export interface StoryBoardContent extends BaseComponentContent {
   }>;
 }
 
+// 分镜视频组件内容
+export interface StoryBoardVideoContent extends BaseComponentContent {
+  videoList: Array<{
+    src: string; // 视频URL
+    alt?: string; // 视频描述
+    fit?: 'contain' | 'cover' | 'fill' | 'none' | 'scale-down'; // 视频适配方式
+  }>;
+}
+
 // Markdown 组件内容
 export interface MarkdownContent extends BaseComponentContent {
   markdown: string;
@@ -80,7 +89,7 @@ export interface Component {
   type: ComponentType;
   position: Position;
   size: Size;
-  content: CreativeBriefContent | StoryBoardContent | MarkdownContent | ImageContent | VideoContent | TextContent;
+  content: CreativeBriefContent | StoryBoardContent | StoryBoardVideoContent | MarkdownContent | ImageContent | VideoContent | TextContent;
   metadata?: {
     createdAt: string;
     updatedAt: string;

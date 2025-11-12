@@ -1,0 +1,190 @@
+.storyboard-video-container {
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+.storyboard-video-container.loading {
+  pointer-events: none;
+}
+
+.loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.95);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  backdrop-filter: blur(4px);
+}
+
+.loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid #f3f4f6;
+  border-top: 3px solid #3b82f6;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.loading-text {
+  font-size: 14px;
+  font-weight: 500;
+  color: #6b7280;
+  margin-top: 12px;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+/* 头部 */
+.storyboard-video-header {
+  border-bottom: 1px solid #f3f4f6;
+  padding: 12px 16px;
+}
+
+.storyboard-video-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+/* 主体内容 - 横向滚动布局 */
+.storyboard-video-body {
+  flex: 1;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 12px 16px;
+}
+
+.videos-grid {
+  display: flex;
+  flex-direction: row;
+  gap: 12px;
+  flex-wrap: nowrap;
+  height: 100%;
+}
+
+/* 视频卡片 */
+.video-card {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 200px;
+  min-width: 200px;
+  gap: 8px;
+}
+
+.video-wrapper {
+  position: relative;
+  width: 200px;
+  height: 440px;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  background: #000;
+  transition: all 0.2s;
+}
+
+.video-wrapper:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.video-player {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 播放按钮覆盖层 */
+.video-play-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.2);
+  transition: all 0.2s;
+}
+
+.video-wrapper:hover .video-play-overlay {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.play-button {
+  width: 64px;
+  height: 64px;
+  transition: transform 0.2s;
+}
+
+.video-wrapper:hover .play-button {
+  transform: scale(1.1);
+}
+
+.play-button svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.3));
+}
+
+/* 视频描述 */
+.video-description {
+  font-size: 12px;
+  color: #6b7280;
+  text-align: center;
+  line-height: 1.4;
+  padding: 0 4px;
+}
+
+/* 空状态 */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #9ca3af;
+  font-size: 14px;
+  background: white;
+}
+
+.empty-state svg {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 16px;
+  opacity: 0.3;
+}
+
+/* 滚动条样式 */
+.storyboard-video-body::-webkit-scrollbar {
+  height: 6px;
+}
+
+.storyboard-video-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.storyboard-video-body::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 3px;
+}
+
+.storyboard-video-body::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
+}

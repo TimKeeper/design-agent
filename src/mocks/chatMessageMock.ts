@@ -510,8 +510,83 @@ export const chatHistoryMock1: UnifiedMessage[] = [
     },
   },
   {
-    id: "msg-017",
+    id: "msg-015",
     timestamp: Date.now() - 3486000,
+    metadata: {
+      chatId: "chat-001",
+      projectId: "project-001",
+      branchId: "job-123",
+      actionId: "action-001",
+      stepId: null,
+      version: 1,
+      language: null,
+    },
+    source: "server",
+    event: "display.content.append",
+    payload: {
+      streamState: "completed",
+      content: {
+        contentId: "content-010",
+        type: "artifact",
+        title: "饮品广告分镜视频",
+        artifactType: "StoryBoardVideo",
+      },
+    },
+  },
+  {
+    id: "msg-016",
+    timestamp: Date.now() - 3487000,
+    metadata: {
+      chatId: "chat-001",
+      projectId: "project-001",
+      branchId: "job-123",
+      actionId: "action-001",
+      stepId: null,
+      version: 1,
+      language: null,
+    },
+    source: "server",
+    event: "update.artifact.data",
+    payload: {
+      content: {
+        contentId: "content-010",
+        artifactType: "StoryBoardVideo",
+        usage: 114,
+        data: {
+          videoList: [
+            {
+              src: 'https://cdn.sorators.com/b6ec6604-76e3-4034-bf35-5022d1641e67.mp4',
+              alt: '分镜视频片段1',
+              fit: 'contain',
+            },
+            {
+              src: 'https://cdn.sorators.com/b6ec6604-76e3-4034-bf35-5022d1641e67.mp4',
+              alt: '分镜视频片段2',
+              fit: 'contain',
+            },
+            {
+              src: 'https://cdn.sorators.com/b6ec6604-76e3-4034-bf35-5022d1641e67.mp4',
+              alt: '分镜视频片段3',
+              fit: 'contain',
+            },
+            {
+              src: 'https://cdn.sorators.com/b6ec6604-76e3-4034-bf35-5022d1641e67.mp4',
+              alt: '分镜视频片段4',
+              fit: 'contain',
+            },
+          ],
+          agentPanelData: {
+            title: '分镜视频已生成，请查看',
+            name: '饮品广告分镜脚本',
+            nextStep: null,
+          },
+        }
+      },
+    },
+  },
+  {
+    id: "msg-017",
+    timestamp: Date.now() - 3488000,
     metadata: {
       chatId: "chat-001",
       projectId: "project-001",

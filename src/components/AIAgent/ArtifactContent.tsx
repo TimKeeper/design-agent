@@ -1,13 +1,14 @@
 import React from 'react';
-import { CreativeBriefData, StoryBoardData } from '../../types/chat';
+import { CreativeBriefData, StoryBoardData, StoryBoardVideoData } from '../../types/chat';
 import CreativeBriefArtifact from './CreativeBriefArtifact';
 import StoryBoardArtifact from './StoryBoardArtifact';
+import StoryBoardVideoArtifact from './StoryBoardVideoArtifact';
 
 interface ArtifactContentProps {
   artifactId: string;
   type?: string;
   title?: string;
-  data?: CreativeBriefData | StoryBoardData | Record<string, unknown> | null;
+  data?: CreativeBriefData | StoryBoardData | StoryBoardVideoData | Record<string, unknown> | null;
   usage?: number;
   isLoading?: boolean;
 }
@@ -27,6 +28,8 @@ const ArtifactContent: React.FC<ArtifactContentProps> = ({
       loadingText = '正在生成创意简报...';
     } else if (type === 'StoryBoard') {
       loadingText = '正在生成分镜脚本...';
+    } else if (type === 'StoryBoardVideo') {
+      loadingText = '正在生成分镜视频...';
     } else if (type?.includes('report')) {
       loadingText = '正在生成分析报告...';
     }
@@ -63,6 +66,17 @@ const ArtifactContent: React.FC<ArtifactContentProps> = ({
         <StoryBoardArtifact
           contentId={artifactId}
           data={data as unknown as StoryBoardData}
+          usage={usage}
+        />
+      );
+    }
+
+    // StoryBoardVideo 类型
+    if (type === 'StoryBoardVideo') {
+      return (
+        <StoryBoardVideoArtifact
+          contentId={artifactId}
+          data={data as unknown as StoryBoardVideoData}
           usage={usage}
         />
       );

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Component, CanvasData, EditState, Position, Size, ComponentType, BaseComponentContent, CreativeBriefContent, StoryBoardContent, MarkdownContent, TextContent, ImageContent, VideoContent } from '../types/canvas';
+import { Component, CanvasData, EditState, Position, Size, ComponentType, BaseComponentContent, CreativeBriefContent, StoryBoardContent, StoryBoardVideoContent, MarkdownContent, TextContent, ImageContent, VideoContent } from '../types/canvas';
 import * as api from '../services/api';
 
 interface HistoryState {
@@ -426,13 +426,15 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
     };
 
     // 创建 loading 状态的内容
-    let loadingContent: CreativeBriefContent | StoryBoardContent | MarkdownContent;
+    let loadingContent: CreativeBriefContent | StoryBoardContent | StoryBoardVideoContent | MarkdownContent;
     let componentType: ComponentType;
 
     if (artifactType === 'CreativeBrief') {
       componentType = 'CreativeBrief';
     } else if (artifactType === 'StoryBoard') {
       componentType = 'StoryBoard';
+    } else if (artifactType === 'StoryBoardVideo') {
+      componentType = 'StoryBoardVideo';
     } else {
       componentType = 'Markdown';
     }
@@ -449,6 +451,10 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
       loadingContent = {
         segments: [],
       } as StoryBoardContent;
+    } else if (artifactType === 'StoryBoardVideo') {
+      loadingContent = {
+        videoList: [],
+      } as StoryBoardVideoContent;
     } else {
       loadingContent = {
         markdown: 'Loading...',
@@ -456,8 +462,8 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
     }
 
     const defaultSize: Size = {
-      width: artifactType === 'CreativeBrief' ? 660 : (artifactType === 'StoryBoard' ? (4 * 320 + 3 * 12) + 30 : 600),
-      height: artifactType === 'CreativeBrief' ? 320 : (artifactType === 'StoryBoard' ? 400 : 400),
+      width: artifactType === 'CreativeBrief' ? 660 : (artifactType === 'StoryBoard' ? (4 * 320 + 3 * 12) + 30 : (artifactType === 'StoryBoardVideo' ? (4 * 200 + 3 * 12) + 60 : 600)),
+      height: artifactType === 'CreativeBrief' ? 320 : (artifactType === 'StoryBoard' ? 400 : (artifactType === 'StoryBoardVideo' ? 520 : 400)),
     };
 
     const component: Component = {
@@ -718,8 +724,46 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
     //   },
     // };
 
+    // 创建分镜视频组件示例
+    // const storyboardVideoComponent: Component = {
+    //   id: 'comp-storyboard-video-001',
+    //   type: 'StoryBoardVideo',
+    //   position: { x: 600, y: 100 },
+    //   size: { width: 896, height: 500 },
+    //   content: {
+    //     videoList: [
+    //       {
+    //         src: 'https://cdn.sorators.com/b6ec6604-76e3-4034-bf35-5022d1641e67.mp4',
+    //         alt: '分镜视频片段1',
+    //         fit: 'contain',
+    //       },
+    //       {
+    //         src: 'https://cdn.sorators.com/b6ec6604-76e3-4034-bf35-5022d1641e67.mp4',
+    //         alt: '分镜视频片段2',
+    //         fit: 'contain',
+    //       },
+    //       {
+    //         src: 'https://cdn.sorators.com/b6ec6604-76e3-4034-bf35-5022d1641e67.mp4',
+    //         alt: '分镜视频片段3',
+    //         fit: 'contain',
+    //       },
+    //       {
+    //         src: 'https://cdn.sorators.com/b6ec6604-76e3-4034-bf35-5022d1641e67.mp4',
+    //         alt: '分镜视频片段4',
+    //         fit: 'contain',
+    //       },
+    //     ],
+    //   },
+    //   metadata: {
+    //     createdAt: now,
+    //     updatedAt: now,
+    //     aiGenerated: false,
+    //     title: '分镜视频示例',
+    //   },
+    // };
+
     // set({
-    //   components: [storyboardComponent],
+    //   components: [storyboardVideoComponent],
     // });
     
     // 立即保存到服务端

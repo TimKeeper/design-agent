@@ -370,10 +370,19 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
 
   // AI Agent 添加组件
   addComponentFromAI: (type, content, position, size, agentNodeId) => {
-    const defaultSize: Size = {
-      width: type === 'CreativeBrief' ? 560 : 600,
-      height: type === 'CreativeBrief' ? 280 : 400, // 调整为 280，适合收起状态
-    };
+    let defaultSize: Size;
+
+    if (type === 'CreativeBrief') {
+      defaultSize = { width: 660, height: 320 };
+    } else if (type === 'StoryBoard') {
+      // 根据 segments 数量计算宽度
+      const storyBoardContent = content as StoryBoardContent;
+      const segmentsCount = storyBoardContent.segments?.length || 4; // 默认 4 个
+      const calculatedWidth = segmentsCount * 320 + (segmentsCount - 1) * 12 + 30;
+      defaultSize = { width: calculatedWidth, height: 400 };
+    } else {
+      defaultSize = { width: 600, height: 400 };
+    }
 
     const defaultPosition: Position = position || {
       x: Math.random() * 500 + 100,
@@ -417,8 +426,16 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
     };
 
     // 创建 loading 状态的内容
-    let loadingContent: CreativeBriefContent | MarkdownContent;
-    const componentType: ComponentType = artifactType === 'CreativeBrief' ? 'CreativeBrief' : 'Markdown';
+    let loadingContent: CreativeBriefContent | StoryBoardContent | MarkdownContent;
+    let componentType: ComponentType;
+
+    if (artifactType === 'CreativeBrief') {
+      componentType = 'CreativeBrief';
+    } else if (artifactType === 'StoryBoard') {
+      componentType = 'StoryBoard';
+    } else {
+      componentType = 'Markdown';
+    }
 
     if (artifactType === 'CreativeBrief') {
       loadingContent = {
@@ -428,6 +445,10 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
           targetLanguageText: 'Loading...',
         },
       } as CreativeBriefContent;
+    } else if (artifactType === 'StoryBoard') {
+      loadingContent = {
+        segments: [],
+      } as StoryBoardContent;
     } else {
       loadingContent = {
         markdown: 'Loading...',
@@ -435,8 +456,8 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
     }
 
     const defaultSize: Size = {
-      width: artifactType === 'CreativeBrief' ? 560 : 600,
-      height: artifactType === 'CreativeBrief' ? 280 : 400, // 调整为 280，适合收起状态
+      width: artifactType === 'CreativeBrief' ? 660 : (artifactType === 'StoryBoard' ? (4 * 320 + 3 * 12) + 30 : 600),
+      height: artifactType === 'CreativeBrief' ? 320 : (artifactType === 'StoryBoard' ? 400 : 400),
     };
 
     const component: Component = {
@@ -480,7 +501,16 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
       const delay = Math.max(0, minLoadingDuration - loadingDuration);
 
       const doUpdate = () => {
-        get().updateComponent(targetComponent.id, {
+        // 如果是 StoryBoard 类型，根据 segments 数量计算新的宽度
+        let newSize: Size | undefined;
+        if (targetComponent.type === 'StoryBoard') {
+          const storyBoardContent = content as StoryBoardContent;
+          const segmentsCount = storyBoardContent.segments?.length || 4;
+          const calculatedWidth = segmentsCount * 320 + (segmentsCount - 1) * 12 + 30;
+          newSize = { width: calculatedWidth, height: targetComponent.size.height };
+        }
+
+        const updates: Partial<Component> = {
           content: content as CreativeBriefContent | StoryBoardContent | MarkdownContent | ImageContent | VideoContent | TextContent,
           metadata: {
             createdAt: targetComponent.metadata?.createdAt || new Date().toISOString(),
@@ -490,7 +520,14 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
             title: targetComponent.metadata?.title, // 保留 title
             isLoading: false, // 取消 loading 状态
           },
-        });
+        };
+
+        // 只在 newSize 有值时才添加 size
+        if (newSize) {
+          updates.size = newSize;
+        }
+
+        get().updateComponent(targetComponent.id, updates);
       };
 
       if (delay > 0) {
@@ -584,7 +621,7 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
 
   // 初始化默认数据（强制初始化，不检查已有组件）
   initializeDefaultData: () => {
-    // const now = new Date().toISOString();qia
+    // const now = new Date().toISOString();
     // 创建示例创意简报组件
     // const briefComponent: Component = {
     //   id: 'comp-brief-001',
@@ -615,7 +652,7 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
     //   id: 'comp-storyboard-001',
     //   type: 'StoryBoard',
     //   position: { x: 600, y: 100 },
-    //   size: { width: 1440, height: 500 },
+    //   size: { width: 1346, height: 500 },
     //   content: {
     //     segments: [
     //       {
@@ -682,7 +719,7 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
     // };
 
     // set({
-    //   components: [briefComponent, storyboardComponent],
+    //   components: [storyboardComponent],
     // });
     
     // 立即保存到服务端

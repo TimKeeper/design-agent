@@ -51,7 +51,6 @@
 
 /* 头部 */
 .storyboard-header {
-  padding: 14px 20px;
   border-bottom: 1px solid #f3f4f6;
 }
 
@@ -65,9 +64,9 @@
 /* 主体内容 - 横向滚动布局 */
 .storyboard-body {
   flex: 1;
-  padding: 16px 20px;
   overflow-x: auto;
   overflow-y: hidden;
+  margin-top: 12px;
 }
 
 .segments-grid {
@@ -261,7 +260,6 @@
 
 /* 底部操作栏 */
 .storyboard-actions {
-  padding: 12px 20px;
   display: flex;
   align-items: center;
   justify-content: flex-end;

@@ -23,10 +23,10 @@ const StoryBoardComponent: React.FC<StoryBoardComponentProps> = ({ component }) 
   const isLoading = component.metadata?.isLoading || false;
 
   // 计算组件内容区域的最小宽度
-  // 公式：左右padding(40px) + 卡片宽度(320px) * n + 间距(12px) * (n - 1)
+  // 公式：卡片宽度(320px) * n + 间距(12px) * (n - 1)
   const segmentsCount = content.segments.length;
   const minContentWidth = segmentsCount > 0
-    ? 40 + 320 * segmentsCount + 12 * (segmentsCount - 1)
+    ? 320 * segmentsCount + 12 * (segmentsCount - 1)
     : 0;
 
   // 获取字段 ref 的回调函数

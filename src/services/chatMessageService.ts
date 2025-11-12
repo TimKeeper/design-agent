@@ -1,4 +1,5 @@
 import { UnifiedMessage, UserMessageSendPayload, UserCommandExecutePlayload } from '../types/chat';
+import i18n from '../i18n/config';
 
 class ChatMessageService {
   generateUUID(): string {
@@ -39,6 +40,7 @@ class ChatMessageService {
         actionId: null,
         stepId: null,
         version: 1,
+        language: i18n.language,
       },
       source: 'client',
       event: 'user.message.send',
@@ -70,6 +72,7 @@ class ChatMessageService {
         actionId: null,
         stepId: null,
         version: 1,
+        language: i18n.language,
       },
       source: 'client',
       event: 'user.command.execute',

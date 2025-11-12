@@ -402,7 +402,7 @@ export const chatHistoryMock1: UnifiedMessage[] = [
     },
   },
   {
-    id: "msg-015",
+    id: "msg-016",
     timestamp: Date.now() - 3484000,
     metadata: {
       chatId: "chat-001",
@@ -426,7 +426,7 @@ export const chatHistoryMock1: UnifiedMessage[] = [
     },
   },
   {
-    id: "msg-016",
+    id: "msg-017",
     timestamp: Date.now() - 3485000,
     metadata: {
       chatId: "chat-001",
@@ -510,7 +510,7 @@ export const chatHistoryMock1: UnifiedMessage[] = [
     },
   },
   {
-    id: "msg-015",
+    id: "msg-018",
     timestamp: Date.now() - 3486000,
     metadata: {
       chatId: "chat-001",
@@ -534,7 +534,7 @@ export const chatHistoryMock1: UnifiedMessage[] = [
     },
   },
   {
-    id: "msg-016",
+    id: "msg-019",
     timestamp: Date.now() - 3487000,
     metadata: {
       chatId: "chat-001",
@@ -585,7 +585,7 @@ export const chatHistoryMock1: UnifiedMessage[] = [
     },
   },
   {
-    id: "msg-017",
+    id: "msg-020",
     timestamp: Date.now() - 3488000,
     metadata: {
       chatId: "chat-001",

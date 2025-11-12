@@ -1,5 +1,0 @@
-Field description: {element: div.story-summary-content, currentText: '', initialValue: '这一瞬间被定格在时光之中，仿佛一切都在轻快地跳跃着。气泡飞舞，色彩闪耀，每一口饮品都诉说着欢乐与清爽的故事。', shouldInit: true}
-CreativeBriefComponent.tsx:115 Setting description to: 这一瞬间被定格在时光之中，仿佛一切都在轻快地跳跃着。气泡飞舞，色彩闪耀，每一口饮品都诉说着欢乐与清爽的故事。
-CreativeBriefComponent.tsx:107 Field voiceover: {element: undefined, currentText: undefined, initialValue: 'Take a gentle sip, feel the bubbles dance on your …akes you think, the third makes you fall in love.', shouldInit: undefined}
-CreativeBriefComponent.tsx:107 Field description: {element: div.story-summary-content, currentText: '这一瞬间被定格在时光之中，仿佛一切都在轻快地跳跃着。气泡飞舞，色彩闪耀，每一口饮品都诉说着欢乐与清爽的故事。', initialValue: '这一瞬间被定格在时光之中，仿佛一切都在轻快地跳跃着。气泡飞舞，色彩闪耀，每一口饮品都诉说着欢乐与清爽的故事。', shouldInit: false}
-CreativeBriefComponent.tsx:107 Field voiceover: {element: undefined, currentText: undefined, initialValue: 'Take a gentle sip, feel the bubbles dance on your …akes you think, the third makes you fall in love.', shouldInit: undefined}

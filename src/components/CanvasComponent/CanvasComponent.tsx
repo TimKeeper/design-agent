@@ -258,7 +258,7 @@ const CanvasComponent: React.FC<CanvasComponentProps> = ({ component, onShowCont
       </div>
 
       {/* 调整大小手柄 */}
-      {!isEditing && (
+      {!isEditing && component.type !== 'CreativeBrief' && component.type !== 'StoryBoard' && component.type !== 'StoryBoardVideo' && (
         <div
           ref={resizeHandleRef}
           className="resize-handle"

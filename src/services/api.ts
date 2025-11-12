@@ -10,7 +10,7 @@ import {
   UpdateProjectRequest,
 } from '../types/project';
 import * as mockApi from './mockApi';
-import { httpClient } from './httpClient';
+import { request } from './request';
 import { chatHistoryMock1, chatHistoryMock2 } from '../mocks/chatMessageMock';
 import { chatListMock } from '../mocks/chatListMock';
 
@@ -20,6 +20,8 @@ interface ImportMetaEnv {
 
 const USE_MOCK = ((import.meta as { env?: ImportMetaEnv }).env?.VITE_USE_MOCK ?? 'true') !== 'false';
 
+// ==================== Canvas API ====================
+
 /**
  * 获取画布数据
  */
@@ -27,9 +29,9 @@ export const getCanvasData = async (projectId?: string): Promise<CanvasData> => 
   if (USE_MOCK) {
     return mockApi.mockGetCanvasData(projectId);
   }
-  
+
   try {
-    return await httpClient.post<CanvasData>('/api/canvas/getCanvasData', {
+    return await request.post<CanvasData>('/api/canvas/getCanvasData', {
       projectId: projectId || 'default',
     });
   } catch (error) {
@@ -53,9 +55,9 @@ export const saveCanvasData = async (data: CanvasData, projectId?: string): Prom
   if (USE_MOCK) {
     return mockApi.mockSaveCanvasData(data, projectId);
   }
-  
+
   try {
-    await httpClient.post<void>('/api/canvas/saveCanvasData', {
+    await request.post<void>('/api/canvas/saveCanvasData', {
       projectId: projectId || 'default',
       data,
     });
@@ -72,9 +74,9 @@ export const updateCanvasData = async (data: CanvasData, projectId?: string): Pr
   if (USE_MOCK) {
     return mockApi.mockUpdateCanvasData(data, projectId);
   }
-  
+
   try {
-    await httpClient.post<void>('/api/canvas/updateCanvasData', {
+    await request.post<void>('/api/canvas/updateCanvasData', {
       projectId: projectId || 'default',
       data,
     });
@@ -91,9 +93,9 @@ export const deleteCanvasData = async (projectId?: string): Promise<void> => {
   if (USE_MOCK) {
     return mockApi.mockDeleteCanvasData(projectId);
   }
-  
+
   try {
-    await httpClient.post<void>('/api/canvas/deleteCanvasData', {
+    await request.post<void>('/api/canvas/deleteCanvasData', {
       projectId: projectId || 'default',
     });
   } catch (error) {
@@ -140,14 +142,14 @@ export const getChatMessages = async (chatId: string): Promise<UnifiedMessage[]>
   }
 
   try {
-    const data = await httpClient.post<UnifiedMessage[]>('/api/canvas/agent/chatMessage', {
+    const data = await request.post<UnifiedMessage[]>('/api/canvas/agent/chatMessage', {
       chatId,
     });
-    
+
     if (!data || !Array.isArray(data)) {
       return [];
     }
-    
+
     return data;
   } catch (error) {
     console.error('Failed to load chat messages:', error);
@@ -168,7 +170,7 @@ export const getChatList = async (
   }
 
   try {
-    const data = await httpClient.post<ChatListResponse>('/api/canvas/agent/chatList', {
+    const data = await request.post<ChatListResponse>('/api/canvas/agent/chatList', {
       projectId,
       page,
       pageSize,
@@ -189,7 +191,7 @@ export const deleteChat = async (chatId: string, projectId: string): Promise<voi
   }
 
   try {
-    await httpClient.post<boolean>('/api/canvas/agent/deleteChat', {
+    await request.post<boolean>('/api/canvas/agent/deleteChat', {
       projectId,
       chatId,
     });
@@ -228,34 +230,14 @@ export const uploadFile = async (file: File, type: 'image' | 'video' | 'document
     formData.append('file', file);
     formData.append('type', type);
 
-    // 使用 httpClient 上传文件，需要特殊处理 multipart/form-data
-    const baseURL = (import.meta as unknown as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL || '';
-    const fullUrl = baseURL + '/api/upload/file';
-    
-    const token = localStorage.getItem('auth_token') || sessionStorage.getItem('auth_token');
-    const headers: HeadersInit = {
-      'Accept-Language': localStorage.getItem('language') || navigator.language || 'zh-CN',
-    };
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
+    // 使用统一请求器上传文件
+    const result = await request.upload<{ url: string; data?: { url: string } }>(
+      '/api/upload/file',
+      formData
+    );
 
-    const response = await fetch(fullUrl, {
-      method: 'POST',
-      headers,
-      body: formData,
-    });
-
-    if (!response.ok) {
-      throw new Error(`Upload failed: ${response.statusText}`);
-    }
-
-    const result = await response.json();
-    if (result.code !== 0) {
-      throw new Error(result.msg || 'Upload failed');
-    }
-
-    return result.data.url || result.data;
+    // 兼容不同的响应格式
+    return result.url || result.data?.url || '';
   } catch (error) {
     console.error('Failed to upload file:', error);
     throw error;
@@ -291,7 +273,7 @@ export const getProjectList = async (
   }
 
   try {
-    return await httpClient.post<ProjectListResponse>('/api/project/list', {
+    return await request.post<ProjectListResponse>('/api/project/list', {
       page,
       pageSize,
     });
@@ -316,7 +298,7 @@ export const getProject = async (projectId: string): Promise<Project> => {
   }
 
   try {
-    return await httpClient.post<Project>('/api/project/get', {
+    return await request.post<Project>('/api/project/get', {
       projectId,
     });
   } catch (error) {
@@ -341,7 +323,7 @@ export const createProject = async (data: CreateProjectRequest): Promise<Project
   }
 
   try {
-    return await httpClient.post<Project>('/api/project/create', data);
+    return await request.post<Project>('/api/project/create', data);
   } catch (error) {
     console.error('Failed to create project:', error);
     throw error;
@@ -367,7 +349,7 @@ export const updateProject = async (
   }
 
   try {
-    return await httpClient.post<Project>('/api/project/update', {
+    return await request.post<Project>('/api/project/update', {
       projectId,
       ...data,
     });
@@ -386,7 +368,7 @@ export const deleteProject = async (projectId: string): Promise<void> => {
   }
 
   try {
-    await httpClient.post<void>('/api/project/delete', {
+    await request.post<void>('/api/project/delete', {
       projectId,
     });
   } catch (error) {
@@ -395,3 +377,41 @@ export const deleteProject = async (projectId: string): Promise<void> => {
   }
 };
 
+// ==================== 导出所有 API ====================
+
+/**
+ * Canvas API 模块
+ */
+export const canvasApi = {
+  getCanvasData,
+  saveCanvasData,
+  updateCanvasData,
+  deleteCanvasData,
+};
+
+/**
+ * Agent API 模块
+ */
+export const agentApi = {
+  getChatMessages,
+  getChatList,
+  deleteChat,
+};
+
+/**
+ * Upload API 模块
+ */
+export const uploadApi = {
+  uploadFile,
+};
+
+/**
+ * Project API 模块
+ */
+export const projectApi = {
+  getProjectList,
+  getProject,
+  createProject,
+  updateProject,
+  deleteProject,
+};

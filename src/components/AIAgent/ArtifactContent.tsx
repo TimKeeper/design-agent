@@ -1,6 +1,7 @@
 import React from 'react';
 import { CreativeBriefData, StoryBoardData } from '../../types/chat';
 import CreativeBriefArtifact from './CreativeBriefArtifact';
+import StoryBoardArtifact from './StoryBoardArtifact';
 
 interface ArtifactContentProps {
   artifactId: string;
@@ -51,6 +52,17 @@ const ArtifactContent: React.FC<ArtifactContentProps> = ({
         <CreativeBriefArtifact
           contentId={artifactId}
           data={data as unknown as CreativeBriefData}
+          usage={usage}
+        />
+      );
+    }
+
+    // StoryBoard 类型
+    if (type === 'StoryBoard') {
+      return (
+        <StoryBoardArtifact
+          contentId={artifactId}
+          data={data as unknown as StoryBoardData}
           usage={usage}
         />
       );

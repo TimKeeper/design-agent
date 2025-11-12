@@ -111,6 +111,12 @@ export interface StoryBoardSegment {
 // 分镜脚本数据结构
 export interface StoryBoardData {
   segments: StoryBoardSegment[];
+  // agent panel 相关数据
+  agentPanelData?: {
+    title: string;
+    name: string;
+    nextStep?: string;
+  };
 }
 
 export interface UpdateArtifactDataPayload {

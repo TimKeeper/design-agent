@@ -92,7 +92,7 @@ const CreativeBriefArtifact: React.FC<CreativeBriefArtifactProps> = ({
                 onClick={handleNextStep}
                 className="flex-1 bg-white/90 hover:bg-white text-[#FF9F4D] font-medium py-2.5 px-4 rounded-lg transition-colors text-sm"
               >
-                按钮：{agentPanelData.nextStep}
+                {agentPanelData.nextStep}
               </button>
             )}
 

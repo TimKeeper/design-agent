@@ -234,6 +234,24 @@ class Request {
   }
 
   /**
+   * 构建 URL 查询参数
+   */
+  private buildQueryString(params: Record<string, any>): string {
+    const searchParams = new URLSearchParams();
+    Object.keys(params).forEach((key) => {
+      const value = params[key];
+      if (value !== undefined && value !== null) {
+        if (Array.isArray(value)) {
+          value.forEach((item) => searchParams.append(key, String(item)));
+        } else {
+          searchParams.append(key, String(value));
+        }
+      }
+    });
+    return searchParams.toString();
+  }
+
+  /**
    * 生成请求唯一标识
    */
   private generateRequestKey(url: string, config?: RequestConfig): string {
@@ -366,8 +384,16 @@ class Request {
   /**
    * GET 请求
    */
-  public get<T = any>(url: string, config?: RequestConfig): Promise<T> {
-    return this.request<T>(url, {
+  public get<T = any>(url: string, params?: Record<string, any>, config?: RequestConfig): Promise<T> {
+    let fullUrl = url;
+
+    // 如果有查询参数，构建查询字符串
+    if (params && Object.keys(params).length > 0) {
+      const queryString = this.buildQueryString(params);
+      fullUrl = `${url}${url.includes('?') ? '&' : '?'}${queryString}`;
+    }
+
+    return this.request<T>(fullUrl, {
       ...config,
       method: 'GET',
     });
@@ -398,8 +424,16 @@ class Request {
   /**
    * DELETE 请求
    */
-  public delete<T = any>(url: string, config?: RequestConfig): Promise<T> {
-    return this.request<T>(url, {
+  public delete<T = any>(url: string, params?: Record<string, any>, config?: RequestConfig): Promise<T> {
+    let fullUrl = url;
+
+    // 如果有查询参数，构建查询字符串
+    if (params && Object.keys(params).length > 0) {
+      const queryString = this.buildQueryString(params);
+      fullUrl = `${url}${url.includes('?') ? '&' : '?'}${queryString}`;
+    }
+
+    return this.request<T>(fullUrl, {
       ...config,
       method: 'DELETE',
     });

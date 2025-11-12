@@ -273,7 +273,7 @@ export const getProjectList = async (
   }
 
   try {
-    return await request.post<ProjectListResponse>('/api/project/list', {
+    return await request.get<ProjectListResponse>('/api/project/list', {
       page,
       pageSize,
     });

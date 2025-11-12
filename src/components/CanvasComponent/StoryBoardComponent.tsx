@@ -277,32 +277,37 @@ const StoryBoardComponent: React.FC<StoryBoardComponentProps> = ({ component }) 
                 </div>
               </div>
 
-              {/* 卡片内容 */}
+              {/* 画面描述 - 始终显示 */}
+              <div className="segment-card-visuals">
+                <div className="field-section">
+                  <div className="field-label">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" stroke="currentColor" strokeWidth="2"/>
+                      <circle cx="12" cy="13" r="4" stroke="currentColor" strokeWidth="2"/>
+                    </svg>
+                    Visuals
+                  </div>
+                  <div
+                    ref={getFieldRef(getFieldName(index, 'visuals'))}
+                    className="field-content"
+                    contentEditable={!isLoading}
+                    tabIndex={isLoading ? -1 : 0}
+                    suppressContentEditableWarning
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onClick={(e) => e.stopPropagation()}
+                    onFocus={handleFocus}
+                    onBlur={handleBlur}
+                    onInput={(e) => {
+                      const value = e.currentTarget.textContent || '';
+                      handleFieldChange(index, 'visuals', value);
+                    }}
+                  ></div>
+                </div>
+              </div>
+
+              {/* 卡片内容 - 展开时显示 */}
               {isExpanded && (
                 <div className="segment-card-body">
-                  {/* 画面描述 */}
-                  <div className="field-section">
-                    <div className="field-label">
-                      <svg viewBox="0 0 24 24" fill="none">
-                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" stroke="currentColor" strokeWidth="2"/>
-                        <circle cx="12" cy="13" r="4" stroke="currentColor" strokeWidth="2"/>
-                      </svg>
-                      Visuals
-                    </div>
-                    <div
-                      ref={getFieldRef(getFieldName(index, 'visuals'))}
-                      className="field-content"
-                      contentEditable={!isLoading}
-                      suppressContentEditableWarning
-                      onFocus={handleFocus}
-                      onBlur={handleBlur}
-                      onInput={(e) => {
-                        const value = e.currentTarget.textContent || '';
-                        handleFieldChange(index, 'visuals', value);
-                      }}
-                    ></div>
-                  </div>
-
                   {/* 口播词 */}
                   <div className="field-section">
                     <div className="field-label">
@@ -316,7 +321,10 @@ const StoryBoardComponent: React.FC<StoryBoardComponentProps> = ({ component }) 
                       ref={getFieldRef(getFieldName(index, 'voiceover'))}
                       className="field-content"
                       contentEditable={!isLoading}
+                      tabIndex={isLoading ? -1 : 0}
                       suppressContentEditableWarning
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onClick={(e) => e.stopPropagation()}
                       onFocus={handleFocus}
                       onBlur={handleBlur}
                       onInput={(e) => {
@@ -338,7 +346,10 @@ const StoryBoardComponent: React.FC<StoryBoardComponentProps> = ({ component }) 
                       ref={getFieldRef(getFieldName(index, 'keyAction'))}
                       className="field-content"
                       contentEditable={!isLoading}
+                      tabIndex={isLoading ? -1 : 0}
                       suppressContentEditableWarning
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onClick={(e) => e.stopPropagation()}
                       onFocus={handleFocus}
                       onBlur={handleBlur}
                       onInput={(e) => {
@@ -362,7 +373,10 @@ const StoryBoardComponent: React.FC<StoryBoardComponentProps> = ({ component }) 
                       ref={getFieldRef(getFieldName(index, 'shooting'))}
                       className="field-content"
                       contentEditable={!isLoading}
+                      tabIndex={isLoading ? -1 : 0}
                       suppressContentEditableWarning
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onClick={(e) => e.stopPropagation()}
                       onFocus={handleFocus}
                       onBlur={handleBlur}
                       onInput={(e) => {
@@ -384,7 +398,10 @@ const StoryBoardComponent: React.FC<StoryBoardComponentProps> = ({ component }) 
                       ref={getFieldRef(getFieldName(index, 'sound'))}
                       className="field-content"
                       contentEditable={!isLoading}
+                      tabIndex={isLoading ? -1 : 0}
                       suppressContentEditableWarning
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onClick={(e) => e.stopPropagation()}
                       onFocus={handleFocus}
                       onBlur={handleBlur}
                       onInput={(e) => {
@@ -408,7 +425,10 @@ const StoryBoardComponent: React.FC<StoryBoardComponentProps> = ({ component }) 
                         ref={getFieldRef(getFieldName(index, 'notes'))}
                         className="field-content"
                         contentEditable={!isLoading}
+                        tabIndex={isLoading ? -1 : 0}
                         suppressContentEditableWarning
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onClick={(e) => e.stopPropagation()}
                         onFocus={handleFocus}
                         onBlur={handleBlur}
                         onInput={(e) => {

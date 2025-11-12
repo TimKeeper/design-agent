@@ -164,9 +164,14 @@
   white-space: nowrap;
 }
 
+/* 画面描述区域 - 始终显示 */
+.segment-card-visuals {
+  padding: 14px 16px;
+}
+
 /* 卡片内容区 */
 .segment-card-body {
-  padding: 14px 16px;
+  padding: 0 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;

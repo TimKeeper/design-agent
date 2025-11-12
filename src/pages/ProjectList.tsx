@@ -117,21 +117,9 @@ const ProjectList = () => {
                 <circle cx="12" cy="12" r="10" />
                 <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
               </svg>
-              <span style={{ marginLeft: '4px', fontSize: '12px' }}>{language === 'zh' ? '中' : 'EN'}</span>
-            </button>
-            <button className="icon-button" title="Settings">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="3" />
-                <path d="M12 1v6m0 6v6m9-9h-6m-6 0H3" />
-              </svg>
-            </button>
-            <button className="icon-button" title="AI Assistant">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-              </svg>
             </button>
             <div className="user-avatar" title="User Profile">
-              Z
+              <span style={{ fontSize: '12px' }}>{language === 'zh' ? '中' : 'EN'}</span>
             </div>
           </div>
         </div>

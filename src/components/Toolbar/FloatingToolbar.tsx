@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useCanvasStore } from '../../store/canvasStore';
 import { mockUploadImage, mockUploadVideo } from '../../services/mockApi';
 import { Component, ImageContent, MarkdownContent, VideoContent, TextContent } from '../../types/canvas';
@@ -9,6 +10,7 @@ interface FloatingToolbarProps {
 }
 
 const FloatingToolbar: React.FC<FloatingToolbarProps> = ({ onToggleAIAgent }) => {
+  const { t } = useTranslation();
   const { addComponent, setPendingTextComponent } = useCanvasStore();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -62,7 +64,7 @@ const FloatingToolbar: React.FC<FloatingToolbarProps> = ({ onToggleAIAgent }) =>
 
     // 验证文件类型
     if (!file.type.startsWith('image/')) {
-      alert('请选择图片文件');
+      alert(t('toolbar.selectImage'));
       e.target.value = ''; // 清空输入
       return;
     }
@@ -70,7 +72,7 @@ const FloatingToolbar: React.FC<FloatingToolbarProps> = ({ onToggleAIAgent }) =>
     // 验证文件大小（例如：最大 10MB）
     const maxSize = 10 * 1024 * 1024; // 10MB
     if (file.size > maxSize) {
-      alert('图片大小不能超过 10MB');
+      alert(t('toolbar.imageTooLarge'));
       e.target.value = '';
       return;
     }
@@ -80,7 +82,7 @@ const FloatingToolbar: React.FC<FloatingToolbarProps> = ({ onToggleAIAgent }) =>
     try {
       // 上传图片到服务端
       const imageUrl = await mockUploadImage(file);
-      
+
       // 创建图片组件
       createComponent('Image', {
         src: imageUrl,
@@ -89,7 +91,7 @@ const FloatingToolbar: React.FC<FloatingToolbarProps> = ({ onToggleAIAgent }) =>
       });
     } catch (error) {
       console.error('Failed to upload image:', error);
-      alert('图片上传失败，请重试');
+      alert(t('toolbar.uploadFailed'));
     } finally {
       setIsUploading(false);
       e.target.value = ''; // 清空输入，允许重复选择同一文件
@@ -103,7 +105,7 @@ const FloatingToolbar: React.FC<FloatingToolbarProps> = ({ onToggleAIAgent }) =>
 
     // 验证文件类型
     if (!file.type.startsWith('video/')) {
-      alert('请选择视频文件');
+      alert(t('toolbar.selectVideo'));
       e.target.value = ''; // 清空输入
       return;
     }
@@ -111,7 +113,7 @@ const FloatingToolbar: React.FC<FloatingToolbarProps> = ({ onToggleAIAgent }) =>
     // 验证文件大小（例如：最大 100MB）
     const maxSize = 100 * 1024 * 1024; // 100MB
     if (file.size > maxSize) {
-      alert('视频大小不能超过 100MB');
+      alert(t('toolbar.videoTooLarge'));
       e.target.value = '';
       return;
     }
@@ -121,7 +123,7 @@ const FloatingToolbar: React.FC<FloatingToolbarProps> = ({ onToggleAIAgent }) =>
     try {
       // 上传视频到服务端
       const videoUrl = await mockUploadVideo(file);
-      
+
       // 创建视频组件
       createComponent('Video', {
         src: videoUrl,
@@ -135,7 +137,7 @@ const FloatingToolbar: React.FC<FloatingToolbarProps> = ({ onToggleAIAgent }) =>
       });
     } catch (error) {
       console.error('Failed to upload video:', error);
-      alert('视频上传失败，请重试');
+      alert(t('toolbar.uploadFailed'));
     } finally {
       setIsUploadingVideo(false);
       e.target.value = ''; // 清空输入，允许重复选择同一文件
@@ -193,7 +195,7 @@ const FloatingToolbar: React.FC<FloatingToolbarProps> = ({ onToggleAIAgent }) =>
         <button
           className="toolbar-icon-button"
           onClick={() => setPendingTextComponent(true)}
-          title="文本"
+          title={t('toolbar.text')}
         >
           <svg className="toolbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M4 20h16M4 4h8M4 12h12" strokeLinecap="round"/>
@@ -202,7 +204,7 @@ const FloatingToolbar: React.FC<FloatingToolbarProps> = ({ onToggleAIAgent }) =>
         {/* <button
           className="toolbar-icon-button"
           onClick={() => createComponent('Markdown')}
-          title="Markdown"
+          title={t('toolbar.markdown')}
         >
           <svg className="toolbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M4 7h16M4 12h16M4 17h12" strokeLinecap="round"/>
@@ -212,7 +214,7 @@ const FloatingToolbar: React.FC<FloatingToolbarProps> = ({ onToggleAIAgent }) =>
           className="toolbar-icon-button"
           onClick={handleImageButtonClick}
           disabled={isUploading}
-          title={isUploading ? "上传中..." : "图片"}
+          title={isUploading ? t('toolbar.uploading') : t('toolbar.image')}
         >
           {isUploading ? (
             <div className="loading-spinner-small"></div>
@@ -235,7 +237,7 @@ const FloatingToolbar: React.FC<FloatingToolbarProps> = ({ onToggleAIAgent }) =>
           className="toolbar-icon-button"
           onClick={handleVideoButtonClick}
           disabled={isUploadingVideo}
-          title={isUploadingVideo ? "上传中..." : "视频"}
+          title={isUploadingVideo ? t('toolbar.uploading') : t('toolbar.video')}
         >
           {isUploadingVideo ? (
             <div className="loading-spinner-small"></div>
@@ -258,35 +260,35 @@ const FloatingToolbar: React.FC<FloatingToolbarProps> = ({ onToggleAIAgent }) =>
       <button
         className="toolbar-ai-button"
         onClick={onToggleAIAgent}
-        title="AI 助手"
+        title={t('toolbar.aiAssistant')}
       >
-        <svg 
-          className="ai-icon" 
-          viewBox="0 0 24 24" 
-          fill="none" 
+        <svg
+          className="ai-icon"
+          viewBox="0 0 24 24"
+          fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
-          <path 
-            d="M12 2L2 7L12 12L22 7L12 2Z" 
-            stroke="currentColor" 
-            strokeWidth="2" 
-            strokeLinecap="round" 
+          <path
+            d="M12 2L2 7L12 12L22 7L12 2Z"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
             strokeLinejoin="round"
             fill="none"
           />
-          <path 
-            d="M2 17L12 22L22 17" 
-            stroke="currentColor" 
-            strokeWidth="2" 
-            strokeLinecap="round" 
+          <path
+            d="M2 17L12 22L22 17"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
             strokeLinejoin="round"
             fill="none"
           />
-          <path 
-            d="M2 12L12 17L22 12" 
-            stroke="currentColor" 
-            strokeWidth="2" 
-            strokeLinecap="round" 
+          <path
+            d="M2 12L12 17L22 12"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
             strokeLinejoin="round"
             fill="none"
           />

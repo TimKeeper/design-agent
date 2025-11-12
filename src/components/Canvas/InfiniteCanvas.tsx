@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { TransformWrapper, TransformComponent, ReactZoomPanPinchRef } from 'react-zoom-pan-pinch';
+import { useTranslation } from 'react-i18next';
 import { useCanvasStore } from '../../store/canvasStore';
 import CanvasComponent from '../CanvasComponent/CanvasComponent';
 import { ContextMenuItem } from '../ContextMenu/ContextMenu';
@@ -10,6 +11,7 @@ interface InfiniteCanvasProps {
 }
 
 const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({ onShowContextMenu }) => {
+  const { t } = useTranslation();
   const { components, canvasZoom, canvasPan, setCanvasZoom, setCanvasPan, isDraggingComponent, editState, setEditMode, setSelectedComponent, pasteComponent, clearCanvas, getCopiedComponent, undo, redo, canUndo, canRedo, pendingTextComponent, createTextComponent } = useCanvasStore();
   const transformRef = useRef<ReactZoomPanPinchRef | null>(null);
   const zoomControlsRef = useRef<{ zoomIn: (step?: number) => void; zoomOut: (step?: number) => void; resetTransform: () => void } | null>(null);
@@ -203,7 +205,7 @@ const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({ onShowContextMenu }) =>
                 onClick={() => undo()}
                 disabled={!canUndo}
                 className="px-3 py-1 bg-gray-200 hover:bg-gray-300 rounded text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                title="撤销 (Ctrl+Z)"
+                title={`${t('canvas.undo')} (Ctrl+Z)`}
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M4 6h6a4 4 0 0 1 4 4v0a4 4 0 0 1-4 4H8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -215,7 +217,7 @@ const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({ onShowContextMenu }) =>
                 onClick={() => redo()}
                 disabled={!canRedo}
                 className="px-3 py-1 bg-gray-200 hover:bg-gray-300 rounded text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                title="重做 (Ctrl+Shift+Z)"
+                title={`${t('canvas.redo')} (Ctrl+Shift+Z)`}
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M12 6H6a4 4 0 0 0-4 4v0a4 4 0 0 0 4 4h2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -251,7 +253,7 @@ const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({ onShowContextMenu }) =>
                 onClick={() => resetTransform()}
                 className="px-3 py-1 bg-gray-200 hover:bg-gray-300 rounded text-sm font-medium ml-2"
               >
-                重置
+                {t('canvas.reset')}
               </button>
             </div>
 
@@ -324,7 +326,7 @@ const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({ onShowContextMenu }) =>
                     
                     const items: ContextMenuItem[] = [
                       {
-                        label: '粘贴',
+                        label: t('canvas.paste'),
                         action: () => {
                           pasteComponent({ x: canvasX, y: canvasY });
                         },
@@ -332,28 +334,28 @@ const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({ onShowContextMenu }) =>
                       },
                       { divider: true },
                       {
-                        label: '清空画布',
+                        label: t('canvas.clearCanvas'),
                         action: () => {
-                          if (window.confirm('确定要清空画布吗？此操作不可撤销。')) {
+                          if (window.confirm(t('canvas.clearCanvasConfirm'))) {
                             clearCanvas();
                           }
                         },
                       },
                       { divider: true },
                       {
-                        label: '放大',
+                        label: t('canvas.zoomIn'),
                         action: () => {
                           zoomIn(ZOOM_STEP);
                         },
                       },
                       {
-                        label: '缩小',
+                        label: t('canvas.zoomOut'),
                         action: () => {
                           zoomOut(ZOOM_STEP);
                         },
                       },
                       {
-                        label: '重置视图',
+                        label: t('canvas.resetView'),
                         action: () => {
                           resetTransform();
                         },

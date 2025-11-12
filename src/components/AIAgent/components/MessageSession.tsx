@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { RenderableMessage } from '../../../services/messageConverter';
 import TextContent from '../TextContent';
 import PlanContent from '../PlanContent';
@@ -29,6 +30,8 @@ const MessageSession: React.FC<MessageSessionProps> = ({
   showDate,
   sessionDate,
 }) => {
+  const { t } = useTranslation();
+
   return (
     <div key={sessionId} className="relative flex flex-col gap-8" data-testid={`chat-session-${sessionId}`}>
       {/* 用户消息 */}
@@ -137,7 +140,7 @@ const MessageSession: React.FC<MessageSessionProps> = ({
               <path d="M10 15l3 3 7-7" stroke="white" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
           </div>
-          <span className="font-[Poppins] text-sm font-medium text-[#2F3640]">Lovart 已完成当前任务</span>
+          <span className="font-[Poppins] text-sm font-medium text-[#2F3640]">{t('aiAgent.taskCompleted')}</span>
         </div>
       )}
 
@@ -166,7 +169,7 @@ const MessageSession: React.FC<MessageSessionProps> = ({
               </circle>
             </svg>
           </div>
-          <span className="font-[Poppins] text-sm font-medium text-[#2F3640]">Lovart 正在处理中...</span>
+          <span className="font-[Poppins] text-sm font-medium text-[#2F3640]">{t('aiAgent.taskProcessing')}</span>
         </div>
       )}
     </div>

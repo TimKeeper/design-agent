@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface SuggestedTask {
   id: string;
@@ -17,6 +18,8 @@ interface EmptyStateProps {
  * 显示欢迎信息和推荐任务卡片
  */
 const EmptyState: React.FC<EmptyStateProps> = ({ suggestedTasks, onUseTask }) => {
+  const { t } = useTranslation();
+
   return (
     <>
       <div className="flex-1"></div>
@@ -25,8 +28,8 @@ const EmptyState: React.FC<EmptyStateProps> = ({ suggestedTasks, onUseTask }) =>
         <div className="agent-logo">
           <div className="agent-logo-circle">LO</div>
         </div>
-        <div className="agent-welcome-title">Hi，我是你的AI设计师</div>
-        <div className="agent-welcome-subtitle">让我们开始今天的创作吧！</div>
+        <div className="agent-welcome-title">{t('aiAgent.welcome')}</div>
+        <div className="agent-welcome-subtitle">{t('aiAgent.welcomeSubtitle')}</div>
       </div>
 
       {/* 推荐任务卡片 */}
@@ -42,7 +45,7 @@ const EmptyState: React.FC<EmptyStateProps> = ({ suggestedTasks, onUseTask }) =>
                     className="task-use-btn"
                     onClick={() => onUseTask(task)}
                   >
-                    使用
+                    {t('aiAgent.use')}
                   </button>
                 </div>
               </div>
@@ -71,7 +74,7 @@ const EmptyState: React.FC<EmptyStateProps> = ({ suggestedTasks, onUseTask }) =>
           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="15" fill="none" viewBox="0 0 14 15">
             <path fill="#86909C" d="M12.67 5.062a.17.17 0 0 1 .284.046q.142.354.245.73a6.42 6.42 0 0 1-4.222 7.767q-.156.05-.316.093a6.42 6.42 0 0 1-6.67-2.188.23.23 0 0 1 .002-.285l.37-.463a.245.245 0 0 1 .383.01 5.37 5.37 0 0 0 5.643 1.912l.214-.063a5.37 5.37 0 0 0 3.76-4.887l-1.416-.37a.175.175 0 0 1-.087-.287zm-7.33-3.76a6.42 6.42 0 0 1 6.67 2.188.23.23 0 0 1-.003.285l-.37.462a.244.244 0 0 1-.383-.008 5.368 5.368 0 0 0-9.617 3.037l.004.006 1.406.376a.176.176 0 0 1 .088.284l-1.772 2.074a.17.17 0 0 1-.287-.043A6.4 6.4 0 0 1 .693 6.31a6.43 6.43 0 0 1 4.021-4.807q.305-.115.625-.201"/>
           </svg>
-          <span className="agent-switch-text">切换</span>
+          <span className="agent-switch-text">{t('aiAgent.switch')}</span>
         </button>
       </div>
     </>

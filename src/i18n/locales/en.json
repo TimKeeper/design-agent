@@ -1,0 +1,83 @@
+{
+  "projectList": {
+    "welcome": "Welcome to",
+    "brand": "Vimble",
+    "newProject": "New Project",
+    "sortBy": {
+      "recent": "Recent",
+      "created": "Created",
+      "name": "Name"
+    },
+    "loading": "Loading projects...",
+    "emptyState": "Begin Your\nCreative Journey",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "daysAgo": "{{count}} days ago",
+    "contextMenu": {
+      "open": "Open",
+      "delete": "Delete"
+    },
+    "deleteConfirm": "Are you sure you want to delete this project? This action cannot be undone.",
+    "modal": {
+      "title": "Create New Project",
+      "create": "Create",
+      "cancel": "Cancel",
+      "projectName": "Project Name",
+      "projectNamePlaceholder": "Enter project name",
+      "projectNameRequired": "Please enter project name",
+      "projectNameTooLong": "Project name cannot exceed 100 characters",
+      "description": "Description",
+      "descriptionPlaceholder": "Enter project description (optional)",
+      "descriptionTooLong": "Description cannot exceed 500 characters"
+    },
+    "footer": {
+      "privacy": "Privacy",
+      "terms": "Terms of Service"
+    }
+  },
+  "aiAgent": {
+    "newChat": "New Chat",
+    "history": "History",
+    "collapse": "Collapse",
+    "welcome": "Hi, I'm your AI designer",
+    "welcomeSubtitle": "Let's start creating today!",
+    "use": "Use",
+    "switch": "Switch",
+    "inputPlaceholder": "Enter your design requirements",
+    "addFile": "Add File",
+    "send": "Send",
+    "cancel": "Cancel",
+    "historyTitle": "Chat History",
+    "newConversation": "New Conversation",
+    "deleteConfirm": "Confirm delete conversation?",
+    "deleteDescription": "Deleted conversations cannot be recovered, but generated images will remain on the canvas.",
+    "delete": "Delete",
+    "uploading": "Uploading...",
+    "taskCompleted": "Vimble has completed the current task",
+    "taskProcessing": "Vimble is processing..."
+  },
+  "toolbar": {
+    "text": "Text",
+    "markdown": "Markdown",
+    "image": "Image",
+    "video": "Video",
+    "aiAssistant": "AI Assistant",
+    "uploading": "Uploading...",
+    "selectImage": "Please select an image file",
+    "selectVideo": "Please select a video file",
+    "imageTooLarge": "Image size cannot exceed 10MB",
+    "videoTooLarge": "Video size cannot exceed 100MB",
+    "uploadFailed": "Upload failed, please try again"
+  },
+  "canvas": {
+    "undo": "Undo",
+    "redo": "Redo",
+    "reset": "Reset",
+    "paste": "Paste",
+    "clearCanvas": "Clear Canvas",
+    "clearCanvasConfirm": "Are you sure you want to clear the canvas? This action cannot be undone.",
+    "zoomIn": "Zoom In",
+    "zoomOut": "Zoom Out",
+    "resetView": "Reset View"
+  }
+}

@@ -2,12 +2,16 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Select, Button, Modal, Form, Input } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
+import { useTranslation } from 'react-i18next';
 import { useProjectStore } from '../store/projectStore';
+import { useLanguageStore } from '../store/languageStore';
 import { Project } from '../types/project';
 import './ProjectList.css';
 
 const ProjectList = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
+  const { language, toggleLanguage } = useLanguageStore();
   const { projects, isLoading, fetchProjects, createProject, deleteProject } = useProjectStore();
   const [contextMenu, setContextMenu] = useState<{
     x: number;
@@ -64,7 +68,7 @@ const ProjectList = () => {
   };
 
   const handleDeleteProject = async (projectId: string) => {
-    if (window.confirm('确定要删除这个项目吗？此操作不可撤销。')) {
+    if (window.confirm(t('projectList.deleteConfirm'))) {
       try {
         await deleteProject(projectId);
       } catch (error) {
@@ -89,11 +93,11 @@ const ProjectList = () => {
     const diffInHours = (now.getTime() - date.getTime()) / (1000 * 60 * 60);
 
     if (diffInHours < 24) {
-      return 'Today';
+      return t('projectList.today');
     } else if (diffInHours < 48) {
-      return 'Yesterday';
+      return t('projectList.yesterday');
     } else if (diffInHours < 168) {
-      return `${Math.floor(diffInHours / 24)} days ago`;
+      return t('projectList.daysAgo', { count: Math.floor(diffInHours / 24) });
     } else {
       return date.toLocaleDateString();
     }
@@ -105,9 +109,16 @@ const ProjectList = () => {
         {/* Header */}
         <div className="project-list-header">
           <h1 className="project-list-title">
-            Welcome to <span className="project-list-title-brand">Vimble</span>
+            {t('projectList.welcome')} <span className="project-list-title-brand">{t('projectList.brand')}</span>
           </h1>
           <div className="header-actions">
+            <button className="icon-button" title="Language / 语言" onClick={toggleLanguage}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+              </svg>
+              <span style={{ marginLeft: '4px', fontSize: '12px' }}>{language === 'zh' ? '中' : 'EN'}</span>
+            </button>
             <button className="icon-button" title="Settings">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="12" cy="12" r="3" />
@@ -135,16 +146,16 @@ const ProjectList = () => {
               onClick={handleNewProject}
               size="large"
             >
-              New Project
+              {t('projectList.newProject')}
             </Button>
 
             <Select
               value={sortBy}
               onChange={(value) => setSortBy(value)}
               options={[
-                { value: 'recent', label: 'Recent' },
-                { value: 'created', label: 'Created' },
-                { value: 'name', label: 'Name' },
+                { value: 'recent', label: t('projectList.sortBy.recent') },
+                { value: 'created', label: t('projectList.sortBy.created') },
+                { value: 'name', label: t('projectList.sortBy.name') },
               ]}
               style={{ width: 160 }}
             />
@@ -154,7 +165,7 @@ const ProjectList = () => {
         {isLoading && projects.length === 0 && (
           <div className="loading-state">
             <div className="loading-spinner"></div>
-            <p className="loading-text">Loading projects...</p>
+            <p className="loading-text">{t('projectList.loading')}</p>
           </div>
         )}
 
@@ -166,7 +177,7 @@ const ProjectList = () => {
                 <span className="empty-state-icon">✨</span>
                 <span className="empty-state-icon">✨</span>
               </div>
-              <p className="empty-state-text">Begin Your<br />Creative Journey</p>
+              <p className="empty-state-text">{t('projectList.emptyState')}</p>
             </div>
           </div>
         )}
@@ -221,10 +232,10 @@ const ProjectList = () => {
 
         {/* Footer */}
         <div className="project-list-footer">
-          <div className="footer-brand">Vimble</div>
+          <div className="footer-brand">{t('projectList.brand')}</div>
           <div className="footer-links">
-            <a href="#" className="footer-link">Privacy</a>
-            <a href="#" className="footer-link">Terms of Service</a>
+            <a href="#" className="footer-link">{t('projectList.footer.privacy')}</a>
+            <a href="#" className="footer-link">{t('projectList.footer.terms')}</a>
           </div>
         </div>
       </div>
@@ -247,7 +258,7 @@ const ProjectList = () => {
               <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
               <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
             </svg>
-            Open
+            {t('projectList.contextMenu.open')}
           </div>
           <div
             className="project-context-menu-item danger"
@@ -257,19 +268,19 @@ const ProjectList = () => {
               <polyline points="3 6 5 6 21 6" />
               <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
             </svg>
-            Delete
+            {t('projectList.contextMenu.delete')}
           </div>
         </div>
       )}
 
       {/* Create Project Modal */}
       <Modal
-        title="Create New Project"
+        title={t('projectList.modal.title')}
         open={isModalOpen}
         onOk={handleModalOk}
         onCancel={handleModalCancel}
-        okText="Create"
-        cancelText="Cancel"
+        okText={t('projectList.modal.create')}
+        cancelText={t('projectList.modal.cancel')}
         width={500}
       >
         <Form
@@ -278,26 +289,26 @@ const ProjectList = () => {
           autoComplete="off"
         >
           <Form.Item
-            label="Project Name"
+            label={t('projectList.modal.projectName')}
             name="title"
             rules={[
-              { required: true, message: 'Please enter project name' },
-              { max: 100, message: 'Project name cannot exceed 100 characters' },
+              { required: true, message: t('projectList.modal.projectNameRequired') },
+              { max: 100, message: t('projectList.modal.projectNameTooLong') },
             ]}
           >
-            <Input placeholder="Enter project name" />
+            <Input placeholder={t('projectList.modal.projectNamePlaceholder')} />
           </Form.Item>
 
           <Form.Item
-            label="Description"
+            label={t('projectList.modal.description')}
             name="description"
             rules={[
-              { max: 500, message: 'Description cannot exceed 500 characters' },
+              { max: 500, message: t('projectList.modal.descriptionTooLong') },
             ]}
           >
             <Input.TextArea
               rows={4}
-              placeholder="Enter project description (optional)"
+              placeholder={t('projectList.modal.descriptionPlaceholder')}
             />
           </Form.Item>
         </Form>

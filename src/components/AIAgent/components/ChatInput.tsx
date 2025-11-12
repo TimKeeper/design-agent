@@ -1,4 +1,5 @@
 import React, { useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AttachedFile } from '../hooks/useFileUpload';
 import FileAttachment from './FileAttachment';
 
@@ -31,6 +32,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
   onFileChange,
   onRemoveFile,
 }) => {
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLDivElement>(null);
 
   // 同步 prompt 到 contentEditable
@@ -67,7 +69,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
             contentEditable
             onInput={handleInputChange}
             onKeyDown={handleInputKeyDown}
-            data-placeholder="请输入你的设计需求"
+            data-placeholder={t('aiAgent.inputPlaceholder')}
           />
         </div>
         <input
@@ -82,7 +84,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
           <div className="agent-input-menus">
             <button
               className="agent-menu-btn"
-              title="添加文件"
+              title={t('aiAgent.addFile')}
               onClick={onFileSelect}
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24">
@@ -95,7 +97,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
               <button
                 className="agent-cancel-btn"
                 onClick={onCancel}
-                title="取消"
+                title={t('aiAgent.cancel')}
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24">
                   <path fill="#fff" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11H7v-2h10v2z"/>
@@ -106,7 +108,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
                 className="agent-send-btn"
                 onClick={onGenerate}
                 disabled={!prompt.trim() && attachedFiles.length === 0}
-                title="发送"
+                title={t('aiAgent.send')}
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24">
                   <path fill="#000" d="M11.293 3.293a1 1 0 0 1 1.414 0l8 8a1 1 0 0 1-1.414 1.414L13 6.414V20a1 1 0 1 1-2 0V6.414l-6.293 6.293a1 1 0 0 1-1.414-1.414z"/>

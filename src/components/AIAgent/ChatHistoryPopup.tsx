@@ -1,5 +1,6 @@
 import React, { useEffect, useCallback, useRef } from 'react';
 import { Popconfirm } from 'antd';
+import { useTranslation } from 'react-i18next';
 import { useChatStore } from '../../store/chatStore';
 import { useCanvasStore } from '../../store/canvasStore';
 import './ChatHistoryPopup.css';
@@ -10,6 +11,7 @@ interface ChatHistoryPopupProps {
 }
 
 const ChatHistoryPopup: React.FC<ChatHistoryPopupProps> = ({ isOpen, onClose }) => {
+  const { t } = useTranslation();
   const { chats, currentChatId, switchChat, deleteChat, loadChatHistory, loadChatList } = useChatStore();
   const { currentProjectId } = useCanvasStore();
   const hasLoadedRef = useRef(false);
@@ -57,7 +59,7 @@ const ChatHistoryPopup: React.FC<ChatHistoryPopupProps> = ({ isOpen, onClose }) 
   return (
     <div className="flex chat-history-popup w-72 flex-col">
       <div className="inline-flex h-8 items-center justify-start self-stretch">
-        <div className="Tittle text-Text-&amp;-Icon-offBlack flex-1 justify-start font-['Inter'] text-sm font-medium">历史对话</div>
+        <div className="Tittle text-Text-&amp;-Icon-offBlack flex-1 justify-start font-['Inter'] text-sm font-medium">{t('aiAgent.historyTitle')}</div>
       </div>
 
       <div className="flex max-h-[310px] flex-col gap-1 overflow-auto">
@@ -73,16 +75,16 @@ const ChatHistoryPopup: React.FC<ChatHistoryPopupProps> = ({ isOpen, onClose }) 
           >
             <div className="inline-block min-w-3 max-w-[250px] whitespace-nowrap">
               <p className="text-neutral-g7 overflow-hidden text-ellipsis">
-                {chat.lastMessagePreview || chat.title || '新对话'}
+                {chat.lastMessagePreview || chat.title || t('aiAgent.newConversation')}
               </p>
             </div>
             <div className="ml-auto flex items-center gap-2">
               <Popconfirm
-                title="确认删除对话？"
-                description="对话删除后不可恢复，已生成的图片仍保留在画布。"
+                title={t('aiAgent.deleteConfirm')}
+                description={t('aiAgent.deleteDescription')}
                 onConfirm={() => handleConfirmDelete(chat.id)}
-                okText="删除"
-                cancelText="取消"
+                okText={t('aiAgent.delete')}
+                cancelText={t('projectList.modal.cancel')}
                 okButtonProps={{ style: { background: '#2F3640', borderColor: '#2F3640' } }}
                 placement="bottom"
                 onCancel={(e) => e?.stopPropagation()}

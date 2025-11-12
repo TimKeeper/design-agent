@@ -1,4 +1,4 @@
-import { UnifiedMessage, DisplayContentAppendTextPayload, DisplayContentAppendArtifactPayload, UpdateArtifactDataPayload, DisplayPlanCreatePayload, CreativeBriefData } from '../types/chat';
+import { UnifiedMessage, DisplayContentAppendTextPayload, DisplayContentAppendArtifactPayload, UpdateArtifactDataPayload, DisplayPlanCreatePayload, CreativeBriefData, StoryBoardData } from '../types/chat';
 
 // 扩展 UnifiedMessage，添加渲染类型
 export interface RenderableMessage extends UnifiedMessage {
@@ -22,7 +22,7 @@ export interface RenderableMessage extends UnifiedMessage {
     artifactId?: string;
     artifactType?: string;
     artifactTitle?: string;
-    artifactData?: CreativeBriefData | Record<string, unknown> | null;
+    artifactData?: CreativeBriefData | StoryBoardData | Record<string, unknown> | null;
     artifactUsage?: number; // 添加 usage 字段
   };
 }

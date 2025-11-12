@@ -1,12 +1,12 @@
 import React from 'react';
-import { CreativeBriefData } from '../../types/chat';
+import { CreativeBriefData, StoryBoardData } from '../../types/chat';
 import CreativeBriefArtifact from './CreativeBriefArtifact';
 
 interface ArtifactContentProps {
   artifactId: string;
   type?: string;
   title?: string;
-  data?: CreativeBriefData | Record<string, unknown> | null;
+  data?: CreativeBriefData | StoryBoardData | Record<string, unknown> | null;
   usage?: number;
   isLoading?: boolean;
 }

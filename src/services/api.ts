@@ -3,6 +3,12 @@ import {
   UnifiedMessage,
   ChatListResponse,
 } from '../types/chat';
+import {
+  Project,
+  ProjectListResponse,
+  CreateProjectRequest,
+  UpdateProjectRequest,
+} from '../types/project';
 import * as mockApi from './mockApi';
 import { httpClient } from './httpClient';
 import { chatHistoryMock1, chatHistoryMock2 } from '../mocks/chatMessageMock';
@@ -252,6 +258,139 @@ export const uploadFile = async (file: File, type: 'image' | 'video' | 'document
     return result.data.url || result.data;
   } catch (error) {
     console.error('Failed to upload file:', error);
+    throw error;
+  }
+};
+
+// ==================== Project API ====================
+
+/**
+ * 获取项目列表
+ */
+export const getProjectList = async (
+  page: number = 1,
+  pageSize: number = 20
+): Promise<ProjectListResponse> => {
+  if (USE_MOCK) {
+    // Mock 数据
+    const mockProjects: Project[] = Array.from({ length: 8 }, (_, i) => ({
+      id: `project-${i + 1}`,
+      title: 'Cozy Fall Living Room Party',
+      createdAt: new Date(Date.now() - i * 86400000).toISOString(),
+      updatedAt: new Date(Date.now() - i * 3600000).toISOString(),
+      thumbnail: '', // 会在组件中使用缩略图
+      description: 'A cozy fall themed living room party project',
+    }));
+
+    return {
+      page,
+      total: mockProjects.length,
+      pageSize,
+      data: mockProjects.slice((page - 1) * pageSize, page * pageSize),
+    };
+  }
+
+  try {
+    return await httpClient.post<ProjectListResponse>('/api/project/list', {
+      page,
+      pageSize,
+    });
+  } catch (error) {
+    console.error('Failed to get project list:', error);
+    throw error;
+  }
+};
+
+/**
+ * 获取项目详情
+ */
+export const getProject = async (projectId: string): Promise<Project> => {
+  if (USE_MOCK) {
+    return {
+      id: projectId,
+      title: 'Cozy Fall Living Room Party',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      description: 'A cozy fall themed living room party project',
+    };
+  }
+
+  try {
+    return await httpClient.post<Project>('/api/project/get', {
+      projectId,
+    });
+  } catch (error) {
+    console.error('Failed to get project:', error);
+    throw error;
+  }
+};
+
+/**
+ * 创建项目
+ */
+export const createProject = async (data: CreateProjectRequest): Promise<Project> => {
+  if (USE_MOCK) {
+    const newProject: Project = {
+      id: `project-${Date.now()}`,
+      title: data.title,
+      description: data.description,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    return newProject;
+  }
+
+  try {
+    return await httpClient.post<Project>('/api/project/create', data);
+  } catch (error) {
+    console.error('Failed to create project:', error);
+    throw error;
+  }
+};
+
+/**
+ * 更新项目
+ */
+export const updateProject = async (
+  projectId: string,
+  data: UpdateProjectRequest
+): Promise<Project> => {
+  if (USE_MOCK) {
+    return {
+      id: projectId,
+      title: data.title || 'Cozy Fall Living Room Party',
+      description: data.description,
+      thumbnail: data.thumbnail,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  try {
+    return await httpClient.post<Project>('/api/project/update', {
+      projectId,
+      ...data,
+    });
+  } catch (error) {
+    console.error('Failed to update project:', error);
+    throw error;
+  }
+};
+
+/**
+ * 删除项目
+ */
+export const deleteProject = async (projectId: string): Promise<void> => {
+  if (USE_MOCK) {
+    return Promise.resolve();
+  }
+
+  try {
+    await httpClient.post<void>('/api/project/delete', {
+      projectId,
+    });
+  } catch (error) {
+    console.error('Failed to delete project:', error);
     throw error;
   }
 };
